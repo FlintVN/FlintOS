@@ -12,6 +12,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "lwip/sockets.h"
+#include <fcntl.h>
 #include "esp_tls.h"
 #include "esp_crt_bundle.h"
 #include "esp_netif_sntp.h"
@@ -118,9 +119,10 @@ bool tlsOpen(const char *host, size_t hostLength, uint16_t port, uint32_t timeou
     if(esp_tls_get_conn_sockfd(resource->context, &resource->socket) != ESP_OK || resource->socket < 0) {
         tlsClose(resource); return fail(error, "TLS socket is unavailable");
     }
-    timeval receiveTimeout = {0, 500000};
-    if(setsockopt(resource->socket, SOL_SOCKET, SO_RCVTIMEO, &receiveTimeout, sizeof(receiveTimeout)) != 0 ||
-       setsockopt(resource->socket, SOL_SOCKET, SO_SNDTIMEO, &receiveTimeout, sizeof(receiveTimeout)) != 0) {
+    // mbedtls_net_recv/send report WANT_READ/WANT_WRITE only on non-blocking sockets; a timeout on a
+    // blocking socket becomes a fatal NET_RECV_FAILED. Reads wait with select() instead.
+    int flags = fcntl(resource->socket, F_GETFL, 0);
+    if(flags < 0 || fcntl(resource->socket, F_SETFL, flags | O_NONBLOCK) < 0) {
         tlsClose(resource); return fail(error, "Cannot configure bounded TLS I/O");
     }
     tls = resource; return true;
@@ -130,7 +132,17 @@ bool tlsRead(Tls *tls, uint8_t *data, size_t length, int &count, Error &error) {
     if(!tls || (!data && length) || length > MAX_TLS_PACKET) return fail(error, "Invalid TLS byte range");
     if(!take(tls->lock, error)) return false;
     if(tls->cancelled) { xSemaphoreGive(tls->lock); return fail(error, "TLS connection cancelled"); }
-    auto read = length ? esp_tls_conn_read(tls->context, data, length) : 0;
+    ssize_t read = 0;
+    if(length) {
+        // Records already decrypted by mbedTLS are not visible to select().
+        int ready = 1;
+        if(esp_tls_get_bytes_avail(tls->context) <= 0) {
+            fd_set readable; FD_ZERO(&readable); FD_SET(tls->socket, &readable);
+            timeval wait = {0, 500000};
+            ready = select(tls->socket + 1, &readable, nullptr, nullptr, &wait);
+        }
+        read = ready > 0 ? esp_tls_conn_read(tls->context, data, length) : ready == 0 ? ESP_TLS_ERR_SSL_WANT_READ : -1;
+    }
     bool cancelled = tls->cancelled; xSemaphoreGive(tls->lock);
     if(cancelled) return fail(error, "TLS connection cancelled");
     if(!length || read == ESP_TLS_ERR_SSL_WANT_READ || read == ESP_TLS_ERR_SSL_WANT_WRITE || read == MBEDTLS_ERR_SSL_TIMEOUT) return true;
