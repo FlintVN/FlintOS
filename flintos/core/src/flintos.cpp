@@ -256,7 +256,7 @@ static bool runNewApp(FExec *ctx, FProcess *process, Manifest *manifest, JString
     }
     else {                      /* J2ME application */
         static constexpr ConstNameAndType startAppName("startApp", "(Ljava/lang/Class;)V");
-        JClass *ams = process->findClass(ctx, "flint/midp/AMS");
+        JClass *ams = process->findClass(ctx, "javax/microedition/midlet/AMS");
         MethodInfo *method = process->findMethod(ctx, ams, (ConstNameAndType *)&startAppName);
         return process->start(method, 1, mainCls);
     }
