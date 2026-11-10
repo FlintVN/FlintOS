@@ -1,4 +1,6 @@
 
+#include <ctype.h>
+#include <string.h>
 #include "flintos.h"
 #include "flint_system_api.h"
 #include "flintos_debugger.h"

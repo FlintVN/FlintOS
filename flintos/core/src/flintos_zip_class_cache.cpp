@@ -44,17 +44,11 @@ private:
 static FDict<ZipEntryDictNode> entryCache;
 
 bool ZipClassCache::init(void) {
-    static const char *jars[] = {
-        "/lib/flintos.jar",
-        "/lib/flint.drawing.jar",
-        "/lib/flint.net.jar",
-        "/lib/java.base.jar",
-        "/lib/midp.jar",
-    };
-
-    for (uint32_t i = 0; i < LENGTH(jars); i++)
-        if (!add(jars[i])) return false;
-
+    for (uint32_t i = 0; true; i++) {
+        const char *clsPath = FlintAPI::System::getClassPath(i);
+        if (clsPath == NULL) break;
+        if (!add(clsPath)) return false;
+    }
     return true;
 }
 

@@ -19,6 +19,16 @@ void FlintAPI::System::free(void *p) {
     ::free(p);
 }
 
+uint32_t FlintAPI::System::freeMemory(void) {
+    return heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+}
+
+uint32_t FlintAPI::System::totalMemory(void) {
+    multi_heap_info_t info;
+    heap_caps_get_info(&info, MALLOC_CAP_SPIRAM);
+    return info.total_free_bytes + info.total_allocated_bytes;
+}
+
 void FlintAPI::System::consoleWrite(uint8_t *utf8, uint32_t length) {
     fprintf(stdout, "%.*s", (int)length, (char *)utf8);
 }

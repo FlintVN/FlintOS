@@ -11,11 +11,13 @@ FEventQueue::FEventQueue(void) : eventLock() {
     head = 0;
     tail = 0;
     count = 0;
+    notified = false;
 }
 
 bool FEventQueue::postEvent(const FEvent *event) {
     if (event == NULL) {
         eventLock.lock();
+        notified = true;
         notifyEvent(owner);
         eventLock.unlock();
         return true;
@@ -84,6 +86,14 @@ const FEvent * FEventQueue::waitEvent(FExec *ctx, uint64_t millis) {
             eventLock.unlock();
             owner = NULL;
             return event;
+        }
+
+        if (notified) {
+            eventLock.lock();
+            notified = false;
+            eventLock.unlock();
+            owner = NULL;
+            return NULL;
         }
 
         if (millis > 0) {

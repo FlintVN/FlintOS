@@ -1,4 +1,5 @@
 
+#include <string.h>
 #include "flint_mutex.h"
 #include "flint_system_api.h"
 #include "flintos_hal_devices.h"

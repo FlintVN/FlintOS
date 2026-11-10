@@ -1,5 +1,6 @@
 
 #include <new>
+#include <string.h>
 #include "flint_system_api.h"
 #include "flintos_default_apps.h"
 
