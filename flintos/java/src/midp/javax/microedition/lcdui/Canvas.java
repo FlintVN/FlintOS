@@ -99,15 +99,15 @@ public abstract class Canvas extends Displayable {
     }
 
     public final void repaint(int x, int y, int width, int height) {
-        Display.repaintEventProducer.scheduleRepaint(x, y, width, height, this);
+        Display.scheduleRepaint(x, y, width, height, this);
     }
 
     public final void repaint() {
-        repaint(0, 0, Display.getPrimaryDisplayWidth(), Display.getPrimaryDisplayHeight());
+        Display.scheduleRepaint(0, 0, Display.getPrimaryDisplayWidth(), Display.getPrimaryDisplayHeight(), this);
     }
 
     public final void serviceRepaints() {
-        Display.repaintEventProducer.serviceRepaints();
+        Display.serviceRepaints();
     }
 
     protected void showNotify() {

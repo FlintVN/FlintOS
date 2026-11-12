@@ -6,7 +6,7 @@ import com.sun.midp.lcdui.RepaintEventProducer;
 
 public class Display {
     static final Object LCDUILock = new Object();
-    static RepaintEventProducer repaintEventProducer;
+    private static RepaintEventProducer repaintEventProducer;
     private static Display instance;
     private static int WIDTH;
     private static int HEIGHT;
@@ -28,8 +28,6 @@ public class Display {
     }
 
     public static Display getDisplay(MIDlet m) {
-        if (instance == null)
-            instance = new Display();
         return instance;
     }
 
@@ -37,7 +35,7 @@ public class Display {
         current = d;
         if (d instanceof Canvas canvas) {
             canvas.showNotify();
-            repaintEventProducer.scheduleRepaint(0, 0, WIDTH, HEIGHT, canvas);
+            repaintEventProducer.scheduleRepaint(instance, 0, 0, WIDTH, HEIGHT, canvas);
         }
     }
 
@@ -104,10 +102,18 @@ public class Display {
     }
 
     static Displayable currentShown() {
-        return instance == null ? null : instance.current;
+        return instance.current;
     }
 
-    public static void handleRepaintEvent(int x1, int y1, int x2, int y2, Canvas target) {
+    static void scheduleRepaint(int x1, int y1, int x2, int y2, Canvas target) {
+        repaintEventProducer.scheduleRepaint(instance, x1, y1, x2, y2, target);
+    }
+
+    static void serviceRepaints() {
+        repaintEventProducer.serviceRepaints();
+    }
+
+    public void handleRepaintEvent(int x1, int y1, int x2, int y2, Canvas target) {
         if (target == null)
             return;
         screenGfx.reset();

@@ -19,17 +19,17 @@ public class RepaintEventProducer implements EventListener {
     public RepaintEventProducer(EventQueue theEventQueue) {
         eventQueue = theEventQueue;
 
-        pooledEvent1 = RepaintEvent.createRepaintEvent(0, 0, 0, 0, null);
-        pooledEvent2 = RepaintEvent.createRepaintEvent(0, 0, 0, 0, null);
-        pooledEvent3 = RepaintEvent.createRepaintEvent(0, 0, 0, 0, null);
+        pooledEvent1 = RepaintEvent.createRepaintEvent(null, 0, 0, 0, 0, null);
+        pooledEvent2 = RepaintEvent.createRepaintEvent(null, 0, 0, 0, 0, null);
+        pooledEvent3 = RepaintEvent.createRepaintEvent(null, 0, 0, 0, 0, null);
 
         eventQueue.registerEventListener(EventTypes.REPAINT_EVENT, this);
     }
 
-    public void scheduleRepaint(int x, int y, int w, int h, Canvas target) {
+    public void scheduleRepaint(Display d, int x, int y, int w, int h, Canvas target) {
         synchronized(this) {
             RepaintEvent freeEvent = pooledEvent1;
-            freeEvent.setRepaintFields(x, y, w, h, target);
+            freeEvent.setRepaintFields(d, x, y, w, h, target);
 
             if (queuedEvent == null) {
                 pooledEvent1 = pooledEvent2;
@@ -65,10 +65,10 @@ public class RepaintEventProducer implements EventListener {
         }
 
         try {
-            Display.handleRepaintEvent(event.paintX1, event.paintY1, event.paintX2, event.paintY2, event.paintTarget);
+            event.display.handleRepaintEvent(event.paintX1, event.paintY1, event.paintX2, event.paintY2, event.paintTarget);
         }
         finally {
-            event.setRepaintFields(0, 0, 0, 0, null);
+            event.setRepaintFields(null, 0, 0, 0, 0, null);
 
             synchronized(this) {
                 eventInProcess.perUseID++;
