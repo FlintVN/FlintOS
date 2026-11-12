@@ -3,10 +3,18 @@ package javax.microedition.lcdui;
 import javax.microedition.midlet.MIDlet;
 import com.sun.midp.events.EventQueue;
 import com.sun.midp.lcdui.RepaintEventProducer;
+import com.sun.midp.lcdui.DisplayEventListener;
 
 public class Display {
+    private static final int KEY_PRESSED = 1;
+    private static final int KEY_RELEASED = 2;
+    private static final int TOUCH_DOWN = 0;
+    private static final int TOUCH_UP = 1;
+    private static final int TOUCH_MOVE = 2;
+
     static final Object LCDUILock = new Object();
     private static RepaintEventProducer repaintEventProducer;
+    private static DisplayEventListener displayEventListener;
     private static Display instance;
     private static int WIDTH;
     private static int HEIGHT;
@@ -21,6 +29,7 @@ public class Display {
         screenGfx = new Graphics(flintDisplay.createGraphics());
         instance = new Display();
         repaintEventProducer = new RepaintEventProducer(EventQueue.getEventQueue());
+        displayEventListener = new DisplayEventListener(EventQueue.getEventQueue(), instance);
     }
 
     private Display() {
@@ -119,5 +128,41 @@ public class Display {
         screenGfx.reset();
         target.paint(screenGfx);
         flintDisplay.present(x1, y1, x2 - x1, y2 - y1);
+    }
+
+    public void handleKeyEvent(int keyType, int keyCode) {
+        Displayable d = currentShown();
+        if (d instanceof Canvas canvas) {
+            if (keyType == KEY_PRESSED)
+                canvas.keyPressed(keyCode);
+            else
+                canvas.keyReleased(keyCode);
+        }
+    }
+
+    public void handlePointerEvent(int pointerType, int x, int y) {
+        Displayable d = currentShown();
+        if (d instanceof Canvas canvas) {
+            if (pointerType == TOUCH_DOWN)
+                canvas.pointerPressed(x, y);
+            else if (pointerType == TOUCH_UP)
+                canvas.pointerReleased(x, y);
+            else
+                canvas.pointerDragged(x, y);
+        }
+    }
+
+    public void handleDisplayForegroundNotifyEvent() {
+        Displayable d = currentShown();
+        if (d instanceof Canvas canvas) {
+            canvas.showNotify();
+            repaintEventProducer.scheduleRepaint(this, 0, 0, WIDTH, HEIGHT, canvas);
+        }
+    }
+
+    public void handleDisplayBackgroundNotifyEvent() {
+        Displayable d = currentShown();
+        if (d instanceof Canvas canvas)
+            canvas.hideNotify();
     }
 }

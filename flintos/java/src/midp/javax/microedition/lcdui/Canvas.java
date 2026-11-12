@@ -32,11 +32,11 @@ public abstract class Canvas extends Displayable {
     }
 
     public boolean hasPointerEvents() {
-        return false;
+        return true;
     }
 
     public boolean hasPointerMotionEvents() {
-        return false;
+        return true;
     }
 
     public boolean hasRepeatEvents() {
