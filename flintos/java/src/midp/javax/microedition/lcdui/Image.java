@@ -52,4 +52,8 @@ public class Image {
     public boolean isMutable() {
         return img.isMutable();
     }
+
+    public void getRGB(int[] rgbData, int offset, int scanlength, int x, int y, int width, int height) {
+        img.getRgb(rgbData, offset, scanlength, x, y, width, height);
+    }
 }

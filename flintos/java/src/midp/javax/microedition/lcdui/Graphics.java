@@ -180,16 +180,15 @@ public class Graphics {
 
     public void drawRegion(Image src, int sx, int sy, int sw, int sh, int transform, int dx, int dy, int anchor) {
         if (src == null)
-            return;
-        dx = anchorX(dx, sw, anchor);
-        dy = anchorY(dy, sh, anchor);
-        int cx = fg.getClipX();
-        int cy = fg.getClipY();
-        int cw = fg.getClipWidth();
-        int ch = fg.getClipHeight();
-        clipRect(dx, dy, sw, sh);
-        fg.drawImage(src.img, dx - sx, dy - sy);
-        setClip(cx, cy, cw, ch);
+            throw new NullPointerException();
+        boolean swap = (transform & 4) != 0;
+        dx = anchorX(dx, swap ? sh : sw, anchor);
+        dy = anchorY(dy, swap ? sw : sh, anchor);
+        fg.drawRegion(src.img, sx, sy, sw, sh, transform, dx, dy);
+    }
+
+    public void drawRGB(int[] rgbData, int offset, int scanlength, int x, int y, int width, int height, boolean processAlpha) {
+        fg.drawRgb(rgbData, offset, scanlength, x, y, width, height, processAlpha);
     }
 
     private int anchorX(int x, int w, int anchor) {
