@@ -33,10 +33,12 @@ public class Graphics {
     }
 
     public void setColor(int rgb) {
-        color = new Color(rgb);
+        color = new Color(0xFF000000 | rgb);
     }
 
     public void setColor(int r, int g, int b) {
+        if (((r | g | b) & ~0xFF) != 0)
+            throw new IllegalArgumentException();
         color = new Color(r, g, b);
     }
 
@@ -94,7 +96,7 @@ public class Graphics {
     }
 
     public void setClip(int x, int y, int w, int h) {
-        fg.setClip(x, y, w, h);
+        fg.setClip(x + fg.getX(), y + fg.getY(), w, h);
     }
 
     public void clipRect(int x, int y, int w, int h) {
@@ -102,11 +104,11 @@ public class Graphics {
     }
 
     public int getClipX() {
-        return fg.getClipX();
+        return fg.getClipX() - fg.getX();
     }
 
     public int getClipY() {
-        return fg.getClipY();
+        return fg.getClipY() - fg.getY();
     }
 
     public int getClipWidth() {
@@ -130,10 +132,12 @@ public class Graphics {
     }
 
     public void fillRoundRect(int x, int y, int w, int h, int aw, int ah) {
+        aw >>= 1;
         fg.fillRoundRect(color, x, y, w, h, aw, aw, aw, aw);
     }
 
     public void drawRoundRect(int x, int y, int w, int h, int aw, int ah) {
+        aw >>= 1;
         fg.drawRoundRect(color, x, y, w, h, aw, aw, aw, aw);
     }
 
