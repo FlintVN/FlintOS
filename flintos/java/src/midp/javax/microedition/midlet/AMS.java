@@ -1,6 +1,6 @@
 package javax.microedition.midlet;
 
-import com.sun.midp.midlet.MIDletSuite;
+import flint.midp.midlet.MIDletSuite;
 
 class AMS {
     public static void startApp(Class<? extends MIDlet> mainClass) throws Exception {

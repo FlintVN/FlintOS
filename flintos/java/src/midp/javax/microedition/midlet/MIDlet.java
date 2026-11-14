@@ -1,6 +1,6 @@
 package javax.microedition.midlet;
 
-import com.sun.midp.midlet.MIDletSuite;
+import flint.midp.midlet.MIDletSuite;
 import javax.microedition.io.ConnectionNotFoundException;
 
 public abstract class MIDlet {

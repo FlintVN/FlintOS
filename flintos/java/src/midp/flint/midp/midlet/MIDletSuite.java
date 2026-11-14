@@ -1,4 +1,4 @@
-package com.sun.midp.midlet;
+package flint.midp.midlet;
 
 import java.io.InputStream;
 import java.util.Hashtable;

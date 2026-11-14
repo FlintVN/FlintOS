@@ -1,7 +1,7 @@
-package com.sun.midp.lcdui;
+package flint.midp.lcdui;
 
-import com.sun.midp.events.Event;
-import com.sun.midp.events.EventTypes;
+import flint.midp.events.Event;
+import flint.midp.events.EventTypes;
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Display;
 

@@ -6,7 +6,7 @@ import java.io.RandomAccessFile;
 import java.util.Arrays;
 import java.util.Hashtable;
 import java.util.Vector;
-import com.sun.midp.midlet.MIDletSuite;
+import flint.midp.midlet.MIDletSuite;
 
 public class RecordStore {
     public static final int AUTHMODE_PRIVATE = 0;

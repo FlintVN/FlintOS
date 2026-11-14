@@ -1,9 +1,9 @@
 package javax.microedition.lcdui;
 
 import javax.microedition.midlet.MIDlet;
-import com.sun.midp.events.EventQueue;
-import com.sun.midp.lcdui.RepaintEventProducer;
-import com.sun.midp.lcdui.DisplayEventListener;
+import flint.midp.events.EventQueue;
+import flint.midp.lcdui.RepaintEventProducer;
+import flint.midp.lcdui.DisplayEventListener;
 
 public class Display {
     private static final int KEY_PRESSED = 1;

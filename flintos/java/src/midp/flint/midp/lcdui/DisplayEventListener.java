@@ -1,12 +1,12 @@
-package com.sun.midp.lcdui;
+package flint.midp.lcdui;
 
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Display;
-import com.sun.midp.events.Event;
-import com.sun.midp.events.EventTypes;
-import com.sun.midp.events.EventQueue;
-import com.sun.midp.events.EventListener;
-import com.sun.midp.events.NativeEvent;
+import flint.midp.events.Event;
+import flint.midp.events.EventTypes;
+import flint.midp.events.EventQueue;
+import flint.midp.events.EventListener;
+import flint.midp.events.NativeEvent;
 
 public class DisplayEventListener implements EventListener {
     private Display display;

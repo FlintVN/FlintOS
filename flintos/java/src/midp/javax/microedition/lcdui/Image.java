@@ -30,7 +30,7 @@ public class Image {
     }
 
     public static Image createImage(String name) throws IOException {
-        try(java.io.InputStream is = com.sun.midp.midlet.MIDletSuite.getResourceAsStream(name)) {
+        try(java.io.InputStream is = flint.midp.midlet.MIDletSuite.getResourceAsStream(name)) {
             if (is == null)
                 throw new IOException("resource not found: " + name);
             return createImage(is);

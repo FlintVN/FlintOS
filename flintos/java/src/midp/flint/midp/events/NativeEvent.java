@@ -1,4 +1,4 @@
-package com.sun.midp.events;
+package flint.midp.events;
 
 public class NativeEvent extends Event {
     flint.system.NativeEvent systemEvent;
