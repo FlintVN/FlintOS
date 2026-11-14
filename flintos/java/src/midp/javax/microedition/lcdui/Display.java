@@ -18,16 +18,20 @@ public class Display {
     private static Display instance;
     private static int WIDTH;
     private static int HEIGHT;
-    private static flint.media.Display flintDisplay;
-    private static Graphics screenGfx;
+    private static flint.media.Display disp, disp1, disp2;
+    private static Graphics g, g1, g2;
     private Displayable current;
 
     static {
         WIDTH = flint.media.Display.getPrimaryWidth();
         HEIGHT = flint.media.Display.getPrimaryHeight();
-        flintDisplay = new flint.media.Display(WIDTH, HEIGHT);
-        screenGfx = new Graphics(flintDisplay.createGraphics());
         instance = new Display();
+        disp1 = new flint.media.Display(WIDTH, HEIGHT);
+        disp2 = new flint.media.Display(WIDTH, HEIGHT);
+        g1 = new Graphics(disp1.createGraphics());
+        g2 = new Graphics(disp2.createGraphics());
+        disp = disp1;
+        g = g1;
         repaintEventProducer = new RepaintEventProducer(EventQueue.getEventQueue());
         displayEventListener = new DisplayEventListener(EventQueue.getEventQueue(), instance);
     }
@@ -83,15 +87,17 @@ public class Display {
     }
 
     public static Graphics gameGraphics() {
-        return screenGfx;
+        return g;
     }
 
     public static void flush() {
-        flintDisplay.present();
+        disp.present();
+        swapDisplay();
     }
 
     public static void flush(int x, int y, int width, int height) {
-        flintDisplay.present(x, y, width, height);
+        disp.present(x, y, width, height);
+        swapDisplay();
     }
 
     int getDisplayWidth() {
@@ -125,9 +131,22 @@ public class Display {
     public void handleRepaintEvent(int x1, int y1, int x2, int y2, Canvas target) {
         if (target == null)
             return;
-        screenGfx.reset();
-        target.paint(screenGfx);
-        flintDisplay.present(x1, y1, x2 - x1, y2 - y1);
+        Graphics g = disp == disp1 ? g1 : g2;
+        g.reset();
+        target.paint(g);
+        disp.present(x1, y1, x2 - x1, y2 - y1);
+        swapDisplay();
+    }
+
+    private static void swapDisplay() {
+        if (disp != disp1) {
+            disp = disp1;
+            g = g1;
+        }
+        else {
+            disp = disp2;
+            g = g2;
+        }
     }
 
     public void handleKeyEvent(int keyType, int keyCode) {
