@@ -33,10 +33,12 @@ public class Graphics {
     }
 
     public void setColor(int rgb) {
-        color = new Color(rgb);
+        color = new Color(0xFF000000 | rgb);
     }
 
     public void setColor(int r, int g, int b) {
+        if (((r | g | b) & ~0xFF) != 0)
+            throw new IllegalArgumentException();
         color = new Color(r, g, b);
     }
 
@@ -94,7 +96,7 @@ public class Graphics {
     }
 
     public void setClip(int x, int y, int w, int h) {
-        fg.setClip(x, y, w, h);
+        fg.setClip(x + fg.getX(), y + fg.getY(), w, h);
     }
 
     public void clipRect(int x, int y, int w, int h) {
@@ -102,11 +104,11 @@ public class Graphics {
     }
 
     public int getClipX() {
-        return fg.getClipX();
+        return fg.getClipX() - fg.getX();
     }
 
     public int getClipY() {
-        return fg.getClipY();
+        return fg.getClipY() - fg.getY();
     }
 
     public int getClipWidth() {
@@ -130,10 +132,12 @@ public class Graphics {
     }
 
     public void fillRoundRect(int x, int y, int w, int h, int aw, int ah) {
+        aw >>= 1;
         fg.fillRoundRect(color, x, y, w, h, aw, aw, aw, aw);
     }
 
     public void drawRoundRect(int x, int y, int w, int h, int aw, int ah) {
+        aw >>= 1;
         fg.drawRoundRect(color, x, y, w, h, aw, aw, aw, aw);
     }
 
@@ -180,16 +184,15 @@ public class Graphics {
 
     public void drawRegion(Image src, int sx, int sy, int sw, int sh, int transform, int dx, int dy, int anchor) {
         if (src == null)
-            return;
-        dx = anchorX(dx, sw, anchor);
-        dy = anchorY(dy, sh, anchor);
-        int cx = fg.getClipX();
-        int cy = fg.getClipY();
-        int cw = fg.getClipWidth();
-        int ch = fg.getClipHeight();
-        clipRect(dx, dy, sw, sh);
-        fg.drawImage(src.img, dx - sx, dy - sy);
-        setClip(cx, cy, cw, ch);
+            throw new NullPointerException();
+        boolean swap = (transform & 4) != 0;
+        dx = anchorX(dx, swap ? sh : sw, anchor);
+        dy = anchorY(dy, swap ? sw : sh, anchor);
+        fg.drawRegion(src.img, sx, sy, sw, sh, transform, dx, dy);
+    }
+
+    public void drawRGB(int[] rgbData, int offset, int scanlength, int x, int y, int width, int height, boolean processAlpha) {
+        fg.drawRgb(rgbData, offset, scanlength, x, y, width, height, processAlpha);
     }
 
     private int anchorX(int x, int w, int anchor) {

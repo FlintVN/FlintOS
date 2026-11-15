@@ -30,7 +30,7 @@ public class Image {
     }
 
     public static Image createImage(String name) throws IOException {
-        try(java.io.InputStream is = Image.class.getResourceAsStream(name)) {
+        try(java.io.InputStream is = flint.midp.midlet.MIDletSuite.getResourceAsStream(name)) {
             if (is == null)
                 throw new IOException("resource not found: " + name);
             return createImage(is);
@@ -51,5 +51,9 @@ public class Image {
 
     public boolean isMutable() {
         return img.isMutable();
+    }
+
+    public void getRGB(int[] rgbData, int offset, int scanlength, int x, int y, int width, int height) {
+        img.getRgb(rgbData, offset, scanlength, x, y, width, height);
     }
 }

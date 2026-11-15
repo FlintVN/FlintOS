@@ -1,4 +1,4 @@
-package com.sun.midp.events;
+package flint.midp.events;
 
 public class Event {
     int type;

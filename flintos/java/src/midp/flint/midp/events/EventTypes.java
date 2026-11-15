@@ -1,4 +1,4 @@
-package com.sun.midp.events;
+package flint.midp.events;
 
 public final class EventTypes {
     public static final int KEY_EVENT = 1;

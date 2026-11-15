@@ -7,6 +7,7 @@ public abstract class Displayable {
     boolean isInFullScreenMode;
     boolean isRotated;
     String title;
+    Ticker ticker;
 
     Displayable() {
 
@@ -22,6 +23,14 @@ public abstract class Displayable {
 
     public void setTitle(String s) {
         this.title = s;
+    }
+
+    public Ticker getTicker() {
+        return ticker;
+    }
+
+    public void setTicker(Ticker ticker) {
+        this.ticker = ticker;
     }
 
     public boolean isShown() {

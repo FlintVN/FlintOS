@@ -1,8 +1,9 @@
-package com.sun.midp.lcdui;
+package flint.midp.lcdui;
 
-import com.sun.midp.events.Event;
-import com.sun.midp.events.EventTypes;
+import flint.midp.events.Event;
+import flint.midp.events.EventTypes;
 import javax.microedition.lcdui.Canvas;
+import javax.microedition.lcdui.Display;
 
 class RepaintEvent extends Event {
     int paintX1;
@@ -11,18 +12,19 @@ class RepaintEvent extends Event {
     int paintY2;
     int perUseID;
     Canvas paintTarget;
+    Display display;
 
     private RepaintEvent(int type) {
         super(type);
     }
 
-    static RepaintEvent createRepaintEvent(int x, int y, int w, int h, Canvas target) {
+    static RepaintEvent createRepaintEvent(Display d, int x, int y, int w, int h, Canvas target) {
         RepaintEvent e = new RepaintEvent(EventTypes.REPAINT_EVENT);
-        e.setRepaintFields(x, y, w, h, target);
+        e.setRepaintFields(d, x, y, w, h, target);
         return e;
     }
 
-    void setRepaintFields(int x, int y, int w, int h, Canvas target) {
+    void setRepaintFields(Display d, int x, int y, int w, int h, Canvas target) {
         w += x;
         h += y;
 
@@ -37,5 +39,6 @@ class RepaintEvent extends Event {
         paintX2 = w;
         paintY2 = h;
         paintTarget = target;
+        display = d;
     }
 }

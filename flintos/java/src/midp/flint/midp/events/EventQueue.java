@@ -1,4 +1,6 @@
-package com.sun.midp.events;
+package flint.midp.events;
+
+import flint.system.NativeEventReceiver;
 
 public class EventQueue implements Runnable {
     private static EventQueue eventQueue;
@@ -25,7 +27,7 @@ public class EventQueue implements Runnable {
     EventQueue() {
         eventQueueThread = new Thread(this);
         eventQueueLock = new Object();
-        listeners = new EventListener[8];
+        listeners = new EventListener[11];
     }
 
     void start() {
@@ -64,9 +66,8 @@ public class EventQueue implements Runnable {
                 nextEvent = event;
 
             lastEvent = event;
-
-            eventQueueLock.notifyAll();
         }
+        NativeEventReceiver.notifyEvent();
     }
 
     public Event remove(int eventType) {
@@ -101,37 +102,75 @@ public class EventQueue implements Runnable {
     }
 
     public void run() {
-        Event event = null;
-        EventListener listener;
+        Event event;
+        NativeEvent nativeEvent = new NativeEvent();
 
         for (;;) {
             try {
+                EventListener listener = null;
                 synchronized(eventQueueLock) {
-                    while (nextEvent == null)
-                        eventQueueLock.wait();
-
                     event = nextEvent;
-                    nextEvent = event.next;
-                    event.next = null;
-                    if (nextEvent == null)
-                        lastEvent = null;
+                    if (event != null) {
+                        nextEvent = event.next;
+                        event.next = null;
+                        if (nextEvent == null)
+                            lastEvent = null;
 
-                    if (event.type == EventTypes.EVENT_QUEUE_SHUTDOWN) {
-                        eventQueueLock.notifyAll();
-                        return;
+                        if (event.type == EventTypes.EVENT_QUEUE_SHUTDOWN) {
+                            eventQueueLock.notifyAll();
+                            return;
+                        }
+
+                        listener = listeners[event.type - 1];
                     }
-
-                    listener = listeners[event.type - 1];
                 }
 
-                listener.process(event);
+                if (event != null) {
+                    if (listener != null)
+                        listener.process(event);
+                    continue;
+                }
 
-                event = null;
+                if (NativeEventReceiver.waitEvent(nativeEvent.systemEvent))
+                    processNativeEvent(nativeEvent);
+            }
+            catch (InterruptedException e) {
+
             }
             catch (Throwable t) {
                 if (!(t instanceof OutOfMemoryError))
                     t.printStackTrace();
             }
         }
+    }
+
+    private void processNativeEvent(NativeEvent event) {
+        EventListener listener = null;
+        switch (event.systemEvent.getType()) {
+            case flint.system.EventTypes.KEY_EVENT:
+                event.type = EventTypes.KEY_EVENT;
+                listener = listeners[event.type - 1];
+                break;
+            case flint.system.EventTypes.TOUCH_EVENT: {
+                event.type = EventTypes.PEN_EVENT;
+                listener = listeners[event.type - 1];
+                break;
+            }
+            case flint.system.EventTypes.MONITOR_EVENT:
+                break;
+            case flint.system.EventTypes.FOREGROUND_EVENT:
+                event.type = EventTypes.FOREGROUND_NOTIFY_EVENT;
+                listener = listeners[event.type - 1];
+                break;
+            case flint.system.EventTypes.BACKGROUND_EVENT:
+                event.type = EventTypes.BACKGROUND_NOTIFY_EVENT;
+                listener = listeners[event.type - 1];
+                break;
+            default:
+                break;
+        }
+
+        if (listener != null)
+            listener.process(event);
     }
 }
