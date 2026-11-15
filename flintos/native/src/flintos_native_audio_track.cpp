@@ -13,16 +13,17 @@ public:
     jint getSampleRate(void) { return getFieldByIndex(1)->getInt32(); }
     jint getAudioFormat(void) { return getFieldByIndex(2)->getInt32(); }
     jint getChannels(void) { return getFieldByIndex(3)->getInt32(); }
-    jbyteArray getBuff(void) { return (jbyteArray)getFieldByIndex(4)->getObj(); }
-    jint getBufPos(void) { return getFieldByIndex(5)->getInt32(); }
-    jint getSrcPos(void) { return getFieldByIndex(6)->getInt32(); }
-    jint getSrcAcc(void) { return getFieldByIndex(7)->getInt32(); }
+    jint getVolume(void) { return getFieldByIndex(4)->getInt32(); }
+    jbyteArray getBuff(void) { return (jbyteArray)getFieldByIndex(5)->getObj(); }
+    jint getBufPos(void) { return getFieldByIndex(6)->getInt32(); }
+    jint getSrcPos(void) { return getFieldByIndex(7)->getInt32(); }
+    jint getSrcAcc(void) { return getFieldByIndex(8)->getInt32(); }
 
     void setPos(jint val) { getFieldByIndex(0)->setInt32(val); }
     void setSampleRate(jint val) { getFieldByIndex(1)->setInt32(val); }
-    void setBufPos(jint val) { getFieldByIndex(5)->setInt32(val); }
-    void setSrcPos(jint val) { getFieldByIndex(6)->setInt32(val); }
-    void setSrcAcc(jint val) { getFieldByIndex(7)->setInt32(val); }
+    void setBufPos(jint val) { getFieldByIndex(6)->setInt32(val); }
+    void setSrcPos(jint val) { getFieldByIndex(7)->setInt32(val); }
+    void setSrcAcc(jint val) { getFieldByIndex(8)->setInt32(val); }
 private:
     JAudioTrack(const JAudioTrack &) = delete;
     void operator=(const JAudioTrack &) = delete;
@@ -34,7 +35,7 @@ static bool AudioSrv_Write(FNIEnv *env, JAudioTrack *audioTrack) {
     int32_t pos = audioTrack->getPos();
     while (len > 0) {
         if (env->hasTerminateRequest()) return false;
-        uint32_t w = AudioSrv::write(&pos, buf, len);
+        uint32_t w = AudioSrv::write(&pos, buf, len, audioTrack->getVolume());
         if (w == 0)
             FlintAPI::Thread::yield();
         else {

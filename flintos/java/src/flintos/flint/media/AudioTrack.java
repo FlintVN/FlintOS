@@ -6,6 +6,7 @@ public class AudioTrack implements AutoCloseable {
     private int sampleRate;
     private int audioFormat;
     private int channels;
+    private int volume;
 
     private byte[] buff;
     private int bufPos;
@@ -19,6 +20,7 @@ public class AudioTrack implements AutoCloseable {
         this.sampleRate = sampleRate;
         this.audioFormat = audioFormat;
         this.channels = channels;
+        this.volume = 100;
         this.buff = new byte[getFrameSize()];
     }
 
@@ -28,6 +30,19 @@ public class AudioTrack implements AutoCloseable {
 
     public int getChannels() {
         return channels;
+    }
+
+    public int getVolume() {
+        return volume;
+    }
+
+    public void setVolume(int vol) {
+        if (vol < 0)
+            this.volume = 0;
+        else if (vol > 100)
+            this.volume = 100;
+        else
+            this.volume = vol;
     }
 
     public void open() {

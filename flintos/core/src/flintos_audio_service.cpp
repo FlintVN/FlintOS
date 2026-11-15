@@ -43,18 +43,30 @@ uint32_t AudioSrv::open(void) {
     return (currentPos + AUDIO_FRAME_BUF_LENGTH * 2) % LENGTH(audioBuff);
 }
 
-uint32_t AudioSrv::write(int32_t *pos, int16_t *frame, uint32_t length) {
+uint32_t AudioSrv::write(int32_t *pos, int16_t *frame, uint32_t length, uint8_t volume) {
     if (HAL::Devices::audio() == NULL) return length;
     int32_t localPos = *pos;
     if (localPos == currentPos) return 0;
-    uint32_t count = 0;
+    uint32_t count = (volume == 0) ? length : 0;
     audioLock();
-    for (; (count < length) && (localPos != currentPos); count++) {
-        int32_t tmp = audioBuff[localPos] + *frame++;
-        if (tmp > 32767) tmp = 32767;
-        else if (tmp < -32768) tmp = -32768;
-        audioBuff[localPos] = tmp;
-        localPos = (localPos + 1) % LENGTH(audioBuff);
+    if (volume == 100) {
+        for (; (count < length) && (localPos != currentPos); count++) {
+            int32_t tmp = audioBuff[localPos] + *frame++;
+            if (tmp > 32767) tmp = 32767;
+            else if (tmp < -32768) tmp = -32768;
+            audioBuff[localPos] = tmp;
+            localPos = (localPos + 1) % LENGTH(audioBuff);
+        }
+    }
+    else {
+        for (; (count < length) && (localPos != currentPos); count++) {
+            int32_t tmp = (*frame++) * volume / 100;
+            tmp = audioBuff[localPos] + tmp;
+            if (tmp > 32767) tmp = 32767;
+            else if (tmp < -32768) tmp = -32768;
+            audioBuff[localPos] = tmp;
+            localPos = (localPos + 1) % LENGTH(audioBuff);
+        }
     }
     audioUnlock();
     *pos = localPos;
