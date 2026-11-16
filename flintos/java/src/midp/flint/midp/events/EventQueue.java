@@ -25,7 +25,7 @@ public class EventQueue implements Runnable {
     }
 
     EventQueue() {
-        eventQueueThread = new Thread(this);
+        eventQueueThread = new Thread(this, null, 1024);
         eventQueueLock = new Object();
         listeners = new EventListener[11];
     }
