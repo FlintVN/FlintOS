@@ -316,6 +316,7 @@ static FProcess *openApp(FExec *ctx, const char *file, JStringArray *args) {
         flintTerminated(process);
         return NULL;
     }
+    process->setCwd("/");
     FlintOS::setForeground(process);
     return process;
 }
