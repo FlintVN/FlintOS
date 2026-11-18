@@ -29,9 +29,9 @@ final class HttpsConnectionImpl extends HttpConnectionImpl implements HttpsConne
         return new MidpSecurityInfo(https.getSessionInfo());
     }
 
-    private void ensureOpen() throws IOException {
-        if (closed)
-            throw new IOException("Connection is closed");
+    @Override
+    boolean isClosed() {
+        return closed;
     }
 
     private synchronized void streamClosed() {
