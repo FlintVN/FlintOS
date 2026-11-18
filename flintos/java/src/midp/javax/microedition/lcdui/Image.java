@@ -17,6 +17,10 @@ public class Image {
         return new Image(flint.drawing.Image.create(src.img, false));
     }
 
+    public static Image createImage(Image src, int x, int y, int w, int h, int transform) {
+        return new Image(flint.drawing.Image.create(src.img, x, y, w, h, transform, false));
+    }
+
     public static Image createRGBImage(int[] rgb, int w, int h, boolean processAlpha) {
         return new Image(flint.drawing.Image.create(rgb, w, h, processAlpha, false));
     }
