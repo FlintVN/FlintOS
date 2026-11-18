@@ -11,6 +11,17 @@
 namespace HAL::Platform {
     struct Error { char message[384] = {}; };
     struct Tls;
+    struct TlsSessionInfo {
+        Text subject;
+        Text issuer;
+        Text serialNumber;
+        char protocolVersion[8] = {};
+        char cipherSuite[96] = {};
+        char certificateVersion[12] = {};
+        char signatureAlgorithm[80] = {};
+        int64_t notBefore = 0;
+        int64_t notAfter = 0;
+    };
 
     bool syncTime(Error &error);
 
@@ -18,6 +29,7 @@ namespace HAL::Platform {
     // count is 0 for a bounded timeout, -1 for EOF, positive for bytes read.
     bool tlsRead(Tls *tls, uint8_t *data, size_t length, int &count, Error &error);
     bool tlsWrite(Tls *tls, const uint8_t *data, size_t length, Error &error);
+    bool tlsSessionInfo(Tls *tls, TlsSessionInfo &info, Error &error);
     void tlsCancel(Tls *tls);
     void tlsClose(Tls *tls);
 }

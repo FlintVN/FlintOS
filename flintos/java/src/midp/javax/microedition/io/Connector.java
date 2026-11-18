@@ -2,6 +2,7 @@ package javax.microedition.io;
 
 import java.io.*;
 import java.net.*;
+import flint.net.www.protocol.https.HttpsURLConnection;
 
 public class Connector {
     public final static int READ = 1;
@@ -156,7 +157,14 @@ public class Connector {
             throw new ConnectionNotFoundException("Not an HTTP connection: " + name);
 
         HttpURLConnection conn = (HttpURLConnection)uc;
-        conn.setDoInput(mode != WRITE);
+        if (url.getProtocol().equals("https")) {
+            if (!(conn instanceof HttpsURLConnection))
+                throw new ConnectionNotFoundException("HTTPS requires Flint TLS");
+            conn.setDoOutput(mode != READ);
+        }
+        else {
+            conn.setDoInput(mode != WRITE);
+        }
         conn.setInstanceFollowRedirects(true);
 
         if (timeouts) {
@@ -164,6 +172,8 @@ public class Connector {
             conn.setReadTimeout(HTTP_TIMEOUT_MS);
         }
 
+        if (conn instanceof HttpsURLConnection)
+            return new HttpsConnectionImpl((HttpsURLConnection)conn, mode);
         return new HttpConnectionImpl(conn);
     }
 

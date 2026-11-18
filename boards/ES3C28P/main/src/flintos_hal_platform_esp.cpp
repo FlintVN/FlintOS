@@ -8,6 +8,9 @@
 #if !defined(CONFIG_MBEDTLS_HAVE_TIME_DATE) || CONFIG_MBEDTLS_HAVE_TIME_DATE != 1
 #error "FlintOS TLS requires CONFIG_MBEDTLS_HAVE_TIME_DATE=y"
 #endif
+#if !defined(CONFIG_MBEDTLS_SSL_KEEP_PEER_CERTIFICATE)
+#error "MIDlet HTTPS requires CONFIG_MBEDTLS_SSL_KEEP_PEER_CERTIFICATE=y"
+#endif
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -18,6 +21,9 @@
 #include "esp_netif_sntp.h"
 #include "esp_timer.h"
 #include "esp_heap_caps.h"
+extern "C" {
+#include "mbedtls/oid.h"
+}
 #include "mbedtls/ssl.h"
 #include "mbedtls/x509_crt.h"
 #include "flintos_hal_platform.h"
@@ -62,6 +68,52 @@ bool take(SemaphoreHandle_t lock, Error &error) {
         ? true : fail(error, "Platform resource is busy");
 }
 bool clockValid() { return time(nullptr) >= 1704067200; }
+
+int64_t utcMillis(const mbedtls_x509_time &value) {
+    struct tm date = {};
+    date.tm_year = value.year - 1900;
+    date.tm_mon = value.mon - 1;
+    date.tm_mday = value.day;
+    date.tm_hour = value.hour;
+    date.tm_min = value.min;
+    date.tm_sec = value.sec;
+    return static_cast<int64_t>(timegm(&date)) * 1000;
+}
+
+bool readSessionInfo(const mbedtls_ssl_context *ssl, TlsSessionInfo &info, Error &error) {
+    const auto *cert = mbedtls_ssl_get_peer_cert(ssl);
+    const char *cipher = mbedtls_ssl_get_ciphersuite(ssl);
+    const char *version = mbedtls_ssl_get_version(ssl);
+    if(!cert || !cipher || !version || strncmp(version, "TLSv1.", 6) != 0)
+        return fail(error, "TLS peer certificate or session parameters unavailable");
+
+    // MIDP reports the TLS wire protocol version (TLS 1.0 is 3.1).
+    snprintf(info.protocolVersion, sizeof(info.protocolVersion), "3.%d", version[6] - '0' + 1);
+    if(strncmp(cipher, "TLS1-3-", 7) == 0)
+        snprintf(info.cipherSuite, sizeof(info.cipherSuite), "TLS_%s", cipher + 7);
+    else
+        snprintf(info.cipherSuite, sizeof(info.cipherSuite), "%s", cipher);
+    for(char &ch : info.cipherSuite)
+        if(ch == '-') ch = '_';
+
+    // mbedTLS renders each DN attribute with its label and separators.
+    size_t subjectCapacity = cert->subject_raw.len * 5 + 1;
+    size_t issuerCapacity = cert->issuer_raw.len * 5 + 1;
+    size_t serialCapacity = cert->serial.len * 3 + 1;
+    if(!info.subject.resize(subjectCapacity) || !info.issuer.resize(issuerCapacity) ||
+       !info.serialNumber.resize(serialCapacity))
+        return fail(error, "Cannot allocate TLS peer certificate information");
+    if(mbedtls_x509_dn_gets(info.subject.data(), subjectCapacity, &cert->subject) < 0 ||
+       mbedtls_x509_dn_gets(info.issuer.data(), issuerCapacity, &cert->issuer) < 0 ||
+       mbedtls_x509_serial_gets(info.serialNumber.data(), serialCapacity, &cert->serial) < 0 ||
+       mbedtls_oid_get_numeric_string(info.signatureAlgorithm, sizeof(info.signatureAlgorithm), &cert->sig_oid) < 0)
+        return fail(error, "Cannot format TLS peer certificate information");
+
+    snprintf(info.certificateVersion, sizeof(info.certificateVersion), "%d", cert->version);
+    info.notBefore = utcMillis(cert->valid_from);
+    info.notAfter = utcMillis(cert->valid_to);
+    return true;
+}
 }
 
 bool syncTime(Error &error) {
@@ -162,6 +214,16 @@ bool tlsWrite(Tls *tls, const uint8_t *data, size_t length, Error &error) {
     bool cancelled = tls->cancelled; xSemaphoreGive(tls->lock);
     return !cancelled && sent == length ? true : fail(error, "TLS write failed or interrupted");
 }
+bool tlsSessionInfo(Tls *tls, TlsSessionInfo &info, Error &error) {
+    if(!take(tls->lock, error)) return false;
+    const auto *ssl = static_cast<const mbedtls_ssl_context *>(esp_tls_get_ssl_context(tls->context));
+    bool success = !tls->cancelled && ssl
+        ? readSessionInfo(ssl, info, error)
+        : fail(error, "TLS session is closed");
+    xSemaphoreGive(tls->lock);
+    return success;
+}
+
 void tlsCancel(Tls *tls) {
     if(tls) { tls->cancelled = true; if(tls->socket >= 0) shutdown(tls->socket, SHUT_RDWR); }
 }

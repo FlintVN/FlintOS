@@ -1,4 +1,7 @@
+#include <cstdio>
 #include <cstring>
+#include "flint.h"
+#include "flint_execution.h"
 #include "flint_array_object.h"
 #include "flintos_native_tls_socket.h"
 #include "flintos_native_platform.h"
@@ -29,4 +32,34 @@ jvoid NativeTlsSocket_Write(FNIEnv *env, jint handle, jbyteArray buffer, jint of
     HAL::Platform::Error error;
     NativePlatform::result(env, HAL::Platform::tlsWrite(static_cast<HAL::Platform::Tls *>(lease.context()), reinterpret_cast<const uint8_t *>(buffer->getData())+offset, length, error), error);
 }
+jobjectArray NativeTlsSocket_SessionInfo(FNIEnv *env, jint handle) {
+    HAL::Platform::TlsSessionInfo info;
+    HAL::Platform::Error error;
+    bool success;
+    {
+        NativePlatform::Lease lease(env, handle, NativePlatform::Kind::Tls);
+        if(!lease) return nullptr;
+        success = HAL::Platform::tlsSessionInfo(static_cast<HAL::Platform::Tls *>(lease.context()), info, error);
+    }
+    // JVM allocations can acquire the process lock, which shutdown may hold
+    // while waiting for leases to drain.
+    if(!NativePlatform::result(env, success, error)) return nullptr;
+
+    char notBefore[24], notAfter[24];
+    snprintf(notBefore, sizeof(notBefore), "%lld", static_cast<long long>(info.notBefore));
+    snprintf(notAfter, sizeof(notAfter), "%lld", static_cast<long long>(info.notAfter));
+    const char *fields[] = {info.protocolVersion, info.cipherSuite, info.subject.c_str(), info.issuer.c_str(),
+                            info.certificateVersion, info.signatureAlgorithm, info.serialNumber.c_str(), notBefore, notAfter};
+
+    auto *array = env->newObjectArray(env->findClass("java/lang/String"), sizeof(fields) / sizeof(fields[0]));
+    if(!array) return nullptr;
+    auto *ctx = static_cast<FExec *>(env);
+    for(size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); ++i) {
+        auto *field = ctx->getFlint()->newString(ctx, fields[i]);
+        if(!field) return nullptr;
+        array->getData()[i] = field;
+    }
+    return array;
+}
+
 jvoid NativeTlsSocket_Close(FNIEnv *env, jint handle) { NativePlatform::close(env, handle, NativePlatform::Kind::Tls); }
