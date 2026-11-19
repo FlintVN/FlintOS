@@ -68,7 +68,6 @@ void shutdown(void *argument) {
 void detach(Resource *resource) {
     if (resource->hook) {
         resource->owner->removeShutdownHook(resource->hook);
-        resource->owner->free(resource->hook);
         resource->hook = nullptr;
     }
 }
