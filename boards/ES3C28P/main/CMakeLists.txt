@@ -55,6 +55,12 @@ target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-cast-function-type)
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-ignored-qualifiers)
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-type-limits)
 
+# The interpreter reads the volatile opcode table on every dispatch. By default Xtensa GCC emits a memw
+# barrier before each volatile access, which stalls until all pending stores complete. Disable it here.
+set_source_files_properties("../../../flintjvm/vm/src/flint_execution.cpp"
+    PROPERTIES COMPILE_OPTIONS "-mno-serialize-volatile"
+)
+
 target_compile_definitions(${COMPONENT_LIB} PUBLIC
     tinfl_decompress=flint_tinfl_decompress
     tinfl_decompress_mem_to_callback=flint_tinfl_decompress_mem_to_callback
