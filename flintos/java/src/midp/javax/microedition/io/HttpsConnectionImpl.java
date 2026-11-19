@@ -134,31 +134,87 @@ final class HttpsConnectionImpl extends HttpConnectionImpl implements HttpsConne
             this.session = session;
         }
 
-        public Certificate getServerCertificate() { return this; }
-        public String getProtocolName() { return "TLS"; }
-        public String getProtocolVersion() { return session.protocolVersion; }
-        public String getCipherSuite() { return session.cipherSuite; }
-        public String getSubject() { return session.subject; }
-        public String getIssuer() { return session.issuer; }
-        public String getType() { return "X.509"; }
-        public String getVersion() { return session.certificateVersion; }
+        @Override
+        public Certificate getServerCertificate() {
+            return this;
+        }
+
+        @Override
+        public String getProtocolName() {
+            return "TLS";
+        }
+
+        @Override
+        public String getProtocolVersion() {
+            return session.protocolVersion;
+        }
+
+        @Override
+        public String getCipherSuite() {
+            return session.cipherSuite;
+        }
+
+        @Override
+        public String getSubject() {
+            return session.subject;
+        }
+
+        @Override
+        public String getIssuer() {
+            return session.issuer;
+        }
+
+        @Override
+        public String getType() {
+            return "X.509";
+        }
+
+        @Override
+        public String getVersion() {
+            return session.certificateVersion;
+        }
+
+        @Override
         public String getSigAlgName() {
             switch (session.signatureAlgorithm) {
-                case "1.2.840.113549.1.1.5": return "SHA1withRSA";
-                case "1.2.840.113549.1.1.10": return "RSASSA-PSS";
-                case "1.2.840.113549.1.1.11": return "SHA256withRSA";
-                case "1.2.840.113549.1.1.12": return "SHA384withRSA";
-                case "1.2.840.113549.1.1.13": return "SHA512withRSA";
-                case "1.2.840.10045.4.3.2": return "SHA256withECDSA";
-                case "1.2.840.10045.4.3.3": return "SHA384withECDSA";
-                case "1.2.840.10045.4.3.4": return "SHA512withECDSA";
-                case "1.3.101.112": return "Ed25519";
-                case "1.3.101.113": return "Ed448";
-                default: return session.signatureAlgorithm;
+                case "1.2.840.113549.1.1.5":
+                    return "SHA1withRSA";
+                case "1.2.840.113549.1.1.10":
+                    return "RSASSA-PSS";
+                case "1.2.840.113549.1.1.11":
+                    return "SHA256withRSA";
+                case "1.2.840.113549.1.1.12":
+                    return "SHA384withRSA";
+                case "1.2.840.113549.1.1.13":
+                    return "SHA512withRSA";
+                case "1.2.840.10045.4.3.2":
+                    return "SHA256withECDSA";
+                case "1.2.840.10045.4.3.3":
+                    return "SHA384withECDSA";
+                case "1.2.840.10045.4.3.4":
+                    return "SHA512withECDSA";
+                case "1.3.101.112":
+                    return "Ed25519";
+                case "1.3.101.113":
+                    return "Ed448";
+                default:
+                    return session.signatureAlgorithm;
             }
         }
-        public String getSerialNumber() { return session.serialNumber; }
-        public long getNotBefore() { return session.notBefore; }
-        public long getNotAfter() { return session.notAfter; }
+
+        @Override
+        public String getSerialNumber() {
+            return session.serialNumber;
+        }
+
+        @Override
+        public long getNotBefore() {
+            return session.notBefore;
+        }
+
+        @Override
+        public long getNotAfter() {
+            return session.notAfter;
+        }
     }
 }
