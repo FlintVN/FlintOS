@@ -11,6 +11,7 @@
 #include "flintos_native_mp3_decoder.h"
 #include "flintos_native_midi_synth.h"
 #include "flintos_native_audio_manager.h"
+#include "flintos_native_midp_graphics.h"
 #include "flintos_native_midp_key_converter.h"
 #include "flintos_native_native_event_receiver.h"
 
@@ -27,6 +28,7 @@ static constexpr NativeClass ESP_NATIVE_CLASS_LIST[] = {
     NATIVE_CLASS("flint/system/Process",                  processMethods),
     NATIVE_CLASS("flint/system/NativeEventReceiver",      nativeEventReceiverMethods),
 
+    NATIVE_CLASS("javax/microedition/lcdui/Graphics",     midpGraphicsMethods),
     NATIVE_CLASS("javax/microedition/lcdui/KeyConverter", midpKeyConverterMethods),
 };
 

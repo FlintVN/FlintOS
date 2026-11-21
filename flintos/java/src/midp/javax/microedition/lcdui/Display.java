@@ -28,8 +28,8 @@ public class Display {
         instance = new Display();
         disp1 = new flint.media.Display(WIDTH, HEIGHT);
         disp2 = new flint.media.Display(WIDTH, HEIGHT);
-        g1 = new Graphics(disp1.createGraphics());
-        g2 = new Graphics(disp2.createGraphics());
+        g1 = new Graphics(WIDTH, HEIGHT, disp1.getBuffer());
+        g2 = new Graphics(WIDTH, HEIGHT, disp2.getBuffer());
         disp = disp1;
         g = g1;
         repaintEventProducer = new RepaintEventProducer(EventQueue.getEventQueue());
