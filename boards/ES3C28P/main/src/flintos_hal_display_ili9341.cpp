@@ -172,16 +172,16 @@ static void LCD_Clear(void) {
     spi_device_acquire_bus(spiHandle, portMAX_DELAY);
 
     /* Column address set */
-    SPI_WriteCmd(0x2A, 0, 0, (240 >> 8), 240);
+    SPI_WriteCmd(0x2A, 0, 0, (DISPLAY_WIDTH >> 8), (uint8_t)DISPLAY_WIDTH);
 
     /* Row address set */
-    SPI_WriteCmd(0x2B, 0, 0, (320 >> 8), (uint8_t)320);
+    SPI_WriteCmd(0x2B, 0, 0, (DISPLAY_HEIGHT >> 8), (uint8_t)DISPLAY_HEIGHT);
 
     /* Write to RAM */
     LCD_DC(0);
     SPI_Write(0x2C, true);
     LCD_DC(1);
-    uint32_t n = (240 * 320 * 2) / sizeof(data);
+    uint32_t n = (DISPLAY_WIDTH * DISPLAY_HEIGHT * 2) / sizeof(data);
     for (uint32_t i = 0; i < n;) {
         i++;
         SPI_Write((uint8_t *)data, sizeof(data), i < n ? true : false);
