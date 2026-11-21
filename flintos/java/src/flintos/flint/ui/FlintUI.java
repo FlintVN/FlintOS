@@ -43,7 +43,7 @@ public abstract class FlintUI extends View {
     private int pressStartTime;
 
     protected FlintUI() {
-        this(240, 320);
+        this(Display.getPrimaryWidth(), Display.getPrimaryHeight());
     }
 
     protected FlintUI(int w, int h) {
