@@ -42,7 +42,9 @@ public class Image {
     }
 
     public Graphics getGraphics() {
-        return new Graphics(flint.drawing.Graphics.create(img));
+        if (!img.isMutable())
+            throw new IllegalStateException("immutable image");
+        return Graphics.create(img);
     }
 
     public int getWidth() {

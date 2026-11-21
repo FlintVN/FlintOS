@@ -91,6 +91,7 @@ set(FLINTOS_SRCS
     "../../../flintos/native/src/flintos_native_midi_synth.cpp"
     "../../../flintos/native/src/flintos_native_audio_manager.cpp"
     "../../../flintos/native/src/flintos_native_midp_key_converter.cpp"
+    "../../../flintos/native/src/flintos_native_midp_rgb565_graphics.cpp"
     "../../../flintos/native/src/flintos_native_native_event_receiver.cpp"
 )
 
