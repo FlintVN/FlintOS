@@ -1,7 +1,6 @@
 package flint.ui;
 
 import flint.drawing.Image;
-import flint.drawing.Color;
 import flint.drawing.ClipMode;
 import flint.drawing.Graphics;
 
@@ -13,10 +12,10 @@ public class ToggleButton extends View {
 
     protected boolean checked;
 
-    protected Color onColor;
-    protected Color thumbColor;
+    protected int onColor;
+    protected int thumbColor;
 
-    protected Color borderColor;
+    protected int borderColor;
 
     protected int cornerRadius;
 
@@ -40,7 +39,7 @@ public class ToggleButton extends View {
     protected void onDraw(Graphics g) {
         int time = 0;
         int r = cornerRadius;
-        Object bgColor;
+        int bgColor;
         if (changing) {
             time = (int)System.currentTimeMillis() - startTimeChange;
             if (time >= ANIMATION_DURATION / 2)
@@ -50,17 +49,17 @@ public class ToggleButton extends View {
         }
         else
             bgColor = checked ? onColor : background;
-        if (bgColor != null)
-            g.fillRoundRect((Color)bgColor, this.x, this.y, actualWidth, actualHeight, r, r, r, r);
+        if ((bgColor >>> 24) > 0)
+            g.fillRoundRect(bgColor, this.x, this.y, actualWidth, actualHeight, r, r, r, r);
 
-        if (borderColor != null && borderColor.getAlpha() > 0) {
+        if ((borderColor >>> 24) > 0) {
             int w = actualWidth - 1;
             int h = actualHeight - 1;
             g.drawRoundRect(borderColor, this.x, this.y, w, h, r, r, r, r);
         }
 
-        if (thumbColor.getAlpha() > 0) {
-            int thk = (borderColor != null && borderColor.getAlpha() > 0) ? 1 : 0;
+        if ((thumbColor >>> 24) > 0) {
+            int thk = ((borderColor >>> 24) > 0) ? 1 : 0;
             int h = actualHeight - (thk << 1) - 6;
             int y = thk + 3;
             int x2 = actualWidth - y - h;
@@ -131,36 +130,38 @@ public class ToggleButton extends View {
         }
     }
 
-    public Color getOnColor() {
+    public int getOnColor() {
         return onColor;
     }
 
-    public void setOnColor(Color color) {
-        if (color == null)
-            throw new NullPointerException("color can not be null");
-        onColor = color;
-        if (checked)
-            invalidateVisual();
+    public void setOnColor(int color) {
+        if (onColor != color) {
+            onColor = color;
+            if (checked)
+                invalidateVisual();
+        }
     }
 
-    public Color getThumbColor() {
+    public int getThumbColor() {
         return thumbColor;
     }
 
-    public void setThumbColor(Color color) {
-        if (color == null)
-            throw new NullPointerException("color can not be null");
-        thumbColor = color;
-        invalidateVisual();
+    public void setThumbColor(int color) {
+        if (thumbColor != color) {
+            thumbColor = color;
+            invalidateVisual();
+        }
     }
 
-    public Color getBorderColor() {
+    public int getBorderColor() {
         return borderColor;
     }
 
-    public void setBorderColor(Color color) {
-        borderColor = color;
-        invalidateVisual();
+    public void setBorderColor(int color) {
+        if (borderColor != color) {
+            borderColor = color;
+            invalidateVisual();
+        }
     }
 
     public int getCornerRadius() {

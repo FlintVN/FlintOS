@@ -2,7 +2,6 @@ package flint.ui;
 
 import flint.drawing.Size;
 import flint.drawing.Font;
-import flint.drawing.Color;
 import flint.drawing.Image;
 import flint.drawing.ClipMode;
 import flint.drawing.Graphics;
@@ -10,7 +9,7 @@ import flint.drawing.Graphics;
 public class TextView extends View {
     private String text;
     private Font font;
-    private Color textColor;
+    private int textColor;
     private int textWidth;
     private int textHeight;
 
@@ -33,11 +32,11 @@ public class TextView extends View {
 
     @Override
     protected void onDraw(Graphics g) {
-        Color bg = background;
-        if (bg != null && bg.getAlpha() > 0)
+        int bg = background;
+        if ((bg >>> 24) > 0)
             g.fillRoundRect(bg, x, y, actualWidth, actualHeight, topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius);
 
-        if (text == null || textColor == null) return;
+        if (text == null || (textColor >>> 24) == 0) return;
 
         int gClipX = g.getClipX();
         int gClipY = g.getClipY();
@@ -110,15 +109,15 @@ public class TextView extends View {
             invalidateVisual();
     }
 
-    public Color getTextColor() {
+    public int getTextColor() {
         return textColor;
     }
 
-    public void setTextColor(Color color) {
-        if (color == null)
-            throw new NullPointerException("color can not be null");
-        textColor = color;
-        invalidateVisual();
+    public void setTextColor(int color) {
+        if (textColor != color) {
+            textColor = color;
+            invalidateVisual();
+        }
     }
 
     public CornerRadius getCornerRadius() {

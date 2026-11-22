@@ -17,7 +17,7 @@ public class Graphics {
 
     private final flint.drawing.Graphics fg;
 
-    private Color color = new Color(0, 0, 0);
+    private int color = 0xFF000000;
     private Font font = Font.getDefaultFont();
     private int stroke = SOLID;
 
@@ -33,33 +33,33 @@ public class Graphics {
     }
 
     public void setColor(int rgb) {
-        color = new Color(0xFF000000 | rgb);
+        color = 0xFF000000 | rgb;
     }
 
     public void setColor(int r, int g, int b) {
         if (((r | g | b) & ~0xFF) != 0)
             throw new IllegalArgumentException();
-        color = new Color(r, g, b);
+        color = Color.fromRgb(r, g, b);
     }
 
     public int getColor() {
-        return color.getValue() & 0xFFFFFF;
+        return color & 0xFFFFFF;
     }
 
     public int getRedComponent() {
-        return color.getRed();
+        return (color >>> 16) & 0xFF;
     }
 
     public int getGreenComponent() {
-        return color.getGreen();
+        return (color >>> 8) & 0xFF;
     }
 
     public int getBlueComponent() {
-        return color.getBlue();
+        return color & 0xFF;
     }
 
     public int getGrayScale() {
-        return (color.getRed() + color.getGreen() + color.getBlue()) / 3;
+        return (getRedComponent() + getGreenComponent() + getBlueComponent()) / 3;
     }
 
     public void setGrayScale(int v) {

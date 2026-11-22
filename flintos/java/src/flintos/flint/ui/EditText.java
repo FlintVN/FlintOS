@@ -2,14 +2,13 @@ package flint.ui;
 
 import flint.drawing.Size;
 import flint.drawing.Font;
-import flint.drawing.Color;
 import flint.drawing.ClipMode;
 import flint.drawing.Graphics;
 
 public class EditText extends PanelView {
     private String text;
     private Font font;
-    private Color textColor;
+    private int textColor;
     private int textWidth;
     private int textHeight;
 
@@ -129,15 +128,15 @@ public class EditText extends PanelView {
             invalidateVisual();
     }
 
-    public Color getTextColor() {
+    public int getTextColor() {
         return textColor;
     }
 
-    public void setTextColor(Color color) {
-        if (color == null)
-            throw new NullPointerException("color can not be null");
-        textColor = color;
-        invalidateVisual();
+    public void setTextColor(int color) {
+        if (textColor != color) {
+            textColor = color;
+            invalidateVisual();
+        }
     }
 
     public Padding getPadding() {

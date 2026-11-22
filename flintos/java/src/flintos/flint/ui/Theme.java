@@ -1,7 +1,6 @@
 package flint.ui;
 
 import flint.drawing.Font;
-import flint.drawing.Color;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 

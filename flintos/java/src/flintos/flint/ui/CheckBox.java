@@ -2,7 +2,6 @@ package flint.ui;
 
 import flint.drawing.Size;
 import flint.drawing.Font;
-import flint.drawing.Color;
 import flint.drawing.Image;
 import flint.drawing.ClipMode;
 import flint.drawing.Graphics;
@@ -15,13 +14,13 @@ public class CheckBox extends View {
 
     private String text;
     private Font font;
-    private Color textColor;
+    private int textColor;
     private int textWidth;
     private int textHeight;
 
     private boolean checked;
 
-    private Color color;
+    private int color;
 
     private int topLeftRadius;
     private int topRightRadius;
@@ -56,11 +55,11 @@ public class CheckBox extends View {
 
     @Override
     protected void onDraw(Graphics g) {
-        Color bg = background;
-        if (bg != null && bg.getAlpha() > 0)
+        int bg = background;
+        if ((bg >>> 24) > 0)
             g.fillRoundRect(bg, this.x, this.y, actualWidth, actualHeight, topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius);
 
-        if (color.getAlpha() > 0) {
+        if ((color >>> 24) > 0) {
             int r = 4;
 
             int x = this.x + paddingLeft;
@@ -197,15 +196,15 @@ public class CheckBox extends View {
             invalidateVisual();
     }
 
-    public Color getTextColor() {
+    public int getTextColor() {
         return textColor;
     }
 
-    public void setTextColor(Color color) {
-        if (color == null)
-            throw new NullPointerException("color can not be null");
-        textColor = color;
-        invalidateVisual();
+    public void setTextColor(int color) {
+        if (textColor != color) {
+            textColor = color;
+            invalidateVisual();
+        }
     }
 
     public boolean isChecked() {
@@ -222,15 +221,15 @@ public class CheckBox extends View {
         }
     }
 
-    public Color getColor() {
+    public int getColor() {
         return color;
     }
 
-    public void setColor(Color color) {
-        if (color == null)
-            throw new NullPointerException("color can not be null");
-        this.color = color;
-        invalidateVisual();
+    public void setColor(int color) {
+        if (this.color != color) {
+            this.color = color;
+            invalidateVisual();
+        }
     }
 
     public CornerRadius getCornerRadius() {

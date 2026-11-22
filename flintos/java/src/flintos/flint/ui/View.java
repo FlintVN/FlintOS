@@ -1,7 +1,6 @@
 package flint.ui;
 
 import flint.drawing.Size;
-import flint.drawing.Color;
 import flint.drawing.Image;
 import flint.drawing.Graphics;
 
@@ -29,7 +28,7 @@ public abstract class View {
     protected int marginRight;
     protected int marginBottom;
 
-    protected Color background;
+    protected int background;
 
     protected HorizontalAlignment hAlignment = HorizontalAlignment.LEFT;
     protected VerticalAlignment vAlignment = VerticalAlignment.TOP;
@@ -234,13 +233,15 @@ public abstract class View {
         invalidateLayout();
     }
 
-    public Color getBackground() {
+    public int getBackground() {
         return background;
     }
 
-    public void setBackground(Color bg) {
-        background = bg;
-        invalidateVisual();
+    public void setBackground(int bg) {
+        if (background != bg) {
+            background = bg;
+            invalidateVisual();
+        }
     }
 
     public HorizontalAlignment getHorizontalAlignment() {

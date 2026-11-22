@@ -2,7 +2,6 @@ package flint.ui;
 
 import flint.drawing.Size;
 import flint.drawing.Font;
-import flint.drawing.Color;
 import flint.drawing.Image;
 import flint.drawing.ClipMode;
 import flint.drawing.Graphics;
@@ -14,7 +13,7 @@ public class Button extends PanelView {
 
     private String text;
     private Font font;
-    private Color textColor;
+    private int textColor;
     private int textWidth;
     private int textHeight;
 
@@ -23,7 +22,7 @@ public class Button extends PanelView {
     private int paddingRight;
     private int paddingBottom;
 
-    private Color pressedBackground;
+    private int pressedBackground;
 
     private boolean animStatus = false;
     private boolean isReleased = true;
@@ -90,11 +89,11 @@ public class Button extends PanelView {
             h += PRESS_OFFSET_X2;
         }
 
-        Color bg = isReleased ? background : pressedBackground;
-        if (bg != null && bg.getAlpha() > 0)
+        int bg = isReleased ? background : pressedBackground;
+        if ((bg >>> 24) > 0)
             g.fillRoundRect(bg, x, y, w, h, r1, r2, r3, r4);
 
-        if (borderColor != null && borderColor.getAlpha() > 0)
+        if ((borderColor >>> 24) > 0)
             g.drawRoundRect(borderColor, x, y, w - 1, h - 1, r1, r2, r3, r4);
 
         if (text == null) return;
@@ -199,22 +198,22 @@ public class Button extends PanelView {
             invalidateVisual();
     }
 
-    public Color getTextColor() {
+    public int getTextColor() {
         return textColor;
     }
 
-    public void setTextColor(Color color) {
-        if (color == null)
-            throw new NullPointerException("color can not be null");
-        textColor = color;
-        invalidateVisual();
+    public void setTextColor(int color) {
+        if (textColor != color) {
+            textColor = color;
+            invalidateVisual();
+        }
     }
 
-    public Color getPressedBackground() {
+    public int getPressedBackground() {
         return pressedBackground;
     }
 
-    public void setPressedBackground(Color bg) {
+    public void setPressedBackground(int bg) {
         pressedBackground = bg;
         if (!isReleased)
             invalidateVisual();

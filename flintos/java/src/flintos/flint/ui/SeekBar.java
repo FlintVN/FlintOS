@@ -1,6 +1,5 @@
 package flint.ui;
 
-import flint.drawing.Color;
 import flint.drawing.Graphics;
 
 public class SeekBar extends View {
@@ -11,8 +10,8 @@ public class SeekBar extends View {
     private static final int THUMB_SIZE = 20;
     private static final int TRACK_SIZE = 10;
 
-    private Color color;
-    private Color thumbColor;
+    private int color;
+    private int thumbColor;
     private int max;
     private int value;
 
@@ -154,15 +153,15 @@ public class SeekBar extends View {
         invalidateLayout();
     }
 
-    public Color getColor() {
+    public int getColor() {
         return color;
     }
 
-    public void setColor(Color color) {
-        if (color == null)
-            throw new NullPointerException("color can not be null");
-        this.color = color;
-        invalidateVisual();
+    public void setColor(int color) {
+        if (this.color != color) {
+            this.color = color;
+            invalidateVisual();
+        }
     }
 
     public int getMax() {
@@ -202,15 +201,15 @@ public class SeekBar extends View {
         }
     }
 
-    public Color getThumbColor() {
+    public int getThumbColor() {
         return thumbColor;
     }
 
-    public void setThumbColor(Color color) {
-        if (color == null)
-            throw new NullPointerException("color can not be null");
-        thumbColor = color;
-        invalidateVisual();
+    public void setThumbColor(int color) {
+        if (thumbColor != color) {
+            thumbColor = color;
+            invalidateVisual();
+        }
     }
 
     public void setOnSeekBarChangeListener(OnSeekBarChangeListener listener) {

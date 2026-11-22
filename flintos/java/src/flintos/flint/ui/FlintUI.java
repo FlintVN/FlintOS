@@ -10,7 +10,6 @@ import java.util.zip.ZipFile;
 import flint.media.Display;
 import flint.drawing.Font;
 import flint.drawing.Image;
-import flint.drawing.Color;
 import flint.drawing.Graphics;
 import flint.system.EventTypes;
 import flint.system.NativeEvent;
@@ -290,10 +289,7 @@ public abstract class FlintUI extends View {
             disp = (doubleBuffer && disp == disp1) ? disp2 : disp1;
             Graphics g = disp.createGraphics();
             g.setClip(x, y, w, h);
-            if (background != null)
-                g.clear(background, x, y, w, h);
-            else
-                g.clear(x, y, w, h);
+            g.clear(background, x, y, w, h);
             onDraw(g);
             disp.present(x, y, w, h);
         }

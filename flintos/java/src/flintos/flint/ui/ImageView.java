@@ -4,7 +4,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import flint.drawing.Image;
-import flint.drawing.Color;
 import flint.drawing.ClipMode;
 import flint.drawing.Graphics;
 
@@ -41,8 +40,8 @@ public class ImageView extends View {
 
     @Override
     protected void onDraw(Graphics g) {
-        Color bg = background;
-        if (bg != null && bg.getAlpha() > 0)
+        int bg = background;
+        if ((bg >>> 24) > 0)
             g.fillRect(bg, x, y, actualWidth, actualHeight);
 
         Image img = image;

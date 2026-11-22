@@ -1,11 +1,10 @@
 package flint.ui;
 
-import flint.drawing.Color;
 import flint.drawing.Image;
 import flint.drawing.Graphics;
 
 public class PanelView extends View {
-    protected Color borderColor;
+    protected int borderColor;
 
     protected int topLeftRadius;
     protected int topRightRadius;
@@ -23,11 +22,11 @@ public class PanelView extends View {
         int r3 = bottomLeftRadius;
         int r4 = bottomRightRadius;
 
-        Color bg = background;
-        if (bg != null && bg.getAlpha() > 0)
+        int bg = background;
+        if ((bg >>> 24) > 0)
             g.fillRoundRect(bg, x, y, actualWidth, actualHeight, r1, r2, r3, r4);
 
-        if (borderColor != null && borderColor.getAlpha() > 0) {
+        if ((borderColor >>> 24) > 0) {
             int w = actualWidth - 1;
             int h = actualHeight - 1;
             g.drawRoundRect(borderColor, x, y, w, h, r1, r2, r3, r4);
@@ -45,16 +44,18 @@ public class PanelView extends View {
     }
 
     final int getBorderThickness() {
-        return (borderColor != null && borderColor.getAlpha() > 0) ? 1 : 0;
+        return ((borderColor >>> 24) > 0) ? 1 : 0;
     }
 
-    public Color getBorderColor() {
+    public int getBorderColor() {
         return borderColor;
     }
 
-    public void setBorderColor(Color color) {
-        borderColor = color;
-        invalidateVisual();
+    public void setBorderColor(int color) {
+        if (borderColor != color) {
+            borderColor = color;
+            invalidateVisual();
+        }
     }
 
     public CornerRadius getCornerRadius() {

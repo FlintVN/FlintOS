@@ -1,12 +1,11 @@
 package flint.ui;
 
-import flint.drawing.Color;
 import flint.drawing.Graphics;
 
 public class ProgressBar extends PanelView {
     private static final int ANIMATION_DURATION = 500;
 
-    private Color color;
+    private int color;
     private int max;
     private int value;
 
@@ -83,15 +82,15 @@ public class ProgressBar extends PanelView {
         startTime = (int)System.currentTimeMillis();
     }
 
-    public Color getColor() {
+    public int getColor() {
         return color;
     }
 
-    public void setColor(Color color) {
-        if (color == null)
-            throw new NullPointerException("color can not be null");
-        this.color = color;
-        invalidateVisual();
+    public void setColor(int color) {
+        if (this.color != color) {
+            this.color = color;
+            invalidateVisual();
+        }
     }
 
     public int getMax() {
