@@ -125,7 +125,7 @@ public class SeekBar extends View {
                     int v = event.x - this.x - THUMB_SIZE / 2;
                     if (v < 0) v = 0;
                     else if (v > w) v = w;
-                    v = v * max / w;
+                    v = (w > 0) ? (v * max / w) : 0;
                     if (value != v) {
                         value = v;
                         OnSeekBarChangeListener listener = onSeekBarChangeListener;
@@ -169,7 +169,7 @@ public class SeekBar extends View {
     }
 
     public void setMax(int max) {
-        if (max < 0)
+        if (max <= 0)
             max = 1;
         if (this.max != max) {
             if (value > max) {

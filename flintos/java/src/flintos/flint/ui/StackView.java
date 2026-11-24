@@ -139,7 +139,8 @@ public class StackView extends GroupView {
     }
 
     private void updateActualHeightHorizontal(int availableH) {
-        int contentH = getBorderThickness() << 1;
+        int thk2 = getBorderThickness() << 1;
+        int contentH = 0;
         int matchParentCount = 0;
         int matchParentIdx = -1;
         for (int i = 0; i < childrenCount; i++) {
@@ -155,12 +156,13 @@ public class StackView extends GroupView {
                 if (matchParentIdx < 0) matchParentIdx = i;
             }
         }
+        contentH += thk2;
         actualHeight = height >= 0 ? height : ((height == View.WRAP_CONTENT || availableH < 0) ? contentH : availableH);
         if (matchParentCount > 0 && availableH >= 0) {
             for (; matchParentCount > 0; matchParentIdx++) {
                 View v = children[matchParentIdx];
                 if (v.height == View.MATCH_PARENT) {
-                    v.updateActualHeight(actualHeight - v.marginTop - v.marginBottom);
+                    v.updateActualHeight(actualHeight - thk2 - v.marginTop - v.marginBottom);
                     matchParentCount--;
                 }
             }
@@ -168,7 +170,8 @@ public class StackView extends GroupView {
     }
 
     private void updateActualWidthVertical(int availableW) {
-        int contentW = getBorderThickness() << 1;
+        int thk2 = getBorderThickness() << 1;
+        int contentW = 0;
         int matchParentCount = 0;
         int matchParentIdx = -1;
         for (int i = 0; i < childrenCount; i++) {
@@ -184,12 +187,13 @@ public class StackView extends GroupView {
                 if (matchParentIdx < 0) matchParentIdx = i;
             }
         }
+        contentW += thk2;
         actualWidth = width >= 0 ? width : ((width == View.WRAP_CONTENT || availableW < 0) ? contentW : availableW);
         if (matchParentCount > 0 && availableW >= 0) {
             for (; matchParentCount > 0; matchParentIdx++) {
                 View v = children[matchParentIdx];
                 if (v.width == View.MATCH_PARENT) {
-                    v.updateActualWidth(actualWidth - v.marginLeft - v.marginRight);
+                    v.updateActualWidth(actualWidth - thk2 - v.marginLeft - v.marginRight);
                     matchParentCount--;
                 }
             }

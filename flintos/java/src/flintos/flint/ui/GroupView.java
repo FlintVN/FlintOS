@@ -85,6 +85,10 @@ public class GroupView extends PanelView {
             }
         }
         childrenCount = 0;
+        if (width == View.WRAP_CONTENT || height == View.WRAP_CONTENT)
+            invalidateLayout();
+        else
+            invalidate(x, y, actualWidth, actualHeight, true);
     }
 
     private void ensureCapacityInternal(int minimumCapacity) {

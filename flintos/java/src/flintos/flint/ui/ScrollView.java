@@ -56,7 +56,7 @@ public class ScrollView extends PanelView {
         }
 
         View v = content;
-        if (v != null) {
+        if (v != null && v.isVisible(g)) {
             int gClipX = g.getClipX();
             int gClipY = g.getClipY();
             int gClipW = g.getClipWidth();
@@ -115,11 +115,11 @@ public class ScrollView extends PanelView {
         int over = isOverX();
         if (over != 0) {
             if (over > 0) {
-                int diff = (5 << FP_PRECISION) + over * ELASTIC_FACTOR / 100;
+                int diff = 5 + over * ELASTIC_FACTOR / 100;
                 offsetX = (offsetX > diff) ? (offsetX - diff) : 0;
             }
             else {
-                int diff = (5 << FP_PRECISION) - over * ELASTIC_FACTOR / 100;
+                int diff = 5 - over * ELASTIC_FACTOR / 100;
                 int min = getMinOffsetX();
                 offsetX = (offsetX < (min - diff)) ? (offsetX + diff) : min;
             }
@@ -349,6 +349,7 @@ public class ScrollView extends PanelView {
         if (content != null)
             content.parent = null;
         content = v;
+        invalidateLayout();
     }
 
     public boolean getHorizontalScrollMode() {
@@ -361,7 +362,8 @@ public class ScrollView extends PanelView {
         else {
             mode &= ~1;
             offsetX = 0;
-            invalidateVisual();
+            vX = 0;
+            invalidate(x, y, actualWidth, actualHeight, true);
         }
     }
 
@@ -375,7 +377,8 @@ public class ScrollView extends PanelView {
         else {
             mode &= ~2;
             offsetY = 0;
-            invalidateVisual();
+            vY = 0;
+            invalidate(x, y, actualWidth, actualHeight, true);
         }
     }
 
@@ -420,12 +423,12 @@ public class ScrollView extends PanelView {
             }
         }
         if (requestUpdate)
-            invalidate(x, y, actualWidth, actualHeight, true);
+            invalidate(this.x, this.y, actualWidth, actualHeight, true);
     }
 
     public void scrollBy(int x, int y) {
-        x <<= FP_PRECISION;
-        y <<= FP_PRECISION;
-        scrollTo(offsetX + x, offsetY + y);
+        x = offsetX + (x << FP_PRECISION);
+        y = offsetY + (y << FP_PRECISION);
+        scrollTo(x >> FP_PRECISION, y >> FP_PRECISION);
     }
 }

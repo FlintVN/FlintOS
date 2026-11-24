@@ -18,7 +18,7 @@ import flint.system.NativeEventReceiver;
 public abstract class FlintUI extends View {
     private static final String RES_PREFIX = "flint-app://";
     private static final int LONG_PRESS_TIMEOUT = 500;
-    private static ZipFile zip;
+    private static volatile ZipFile zip;
 
     private static FlintUI currentUI;
 
@@ -155,6 +155,8 @@ public abstract class FlintUI extends View {
                     motionEvent.y = event.getData(2);
                     actView.dispatchTouchEvent(motionEvent);
                 }
+                if (action == MotionEvent.ACTION_UP)
+                    actView = null;
                 return;
             }
             case EventTypes.MONITOR_EVENT: {
@@ -237,6 +239,7 @@ public abstract class FlintUI extends View {
         if (content != null)
             content.parent = null;
         content = v;
+        invalidateLayout();
     }
 
     public void doubleBuffer(boolean enabled) {
@@ -256,7 +259,7 @@ public abstract class FlintUI extends View {
                     processEvent(event);
                 View v = actView;
                 if (v != null && v.isPressing) {
-                    if ((System.currentTimeMillis() - pressStartTime) >= LONG_PRESS_TIMEOUT)
+                    if (((int)System.currentTimeMillis() - pressStartTime) >= LONG_PRESS_TIMEOUT)
                         v.onLongClickEvent();
                 }
                 taskQueue.runAll();
@@ -324,12 +327,12 @@ public abstract class FlintUI extends View {
     public static Image loadImage(String name, boolean mutable) {
         try {
             if (name.startsWith(RES_PREFIX)) {
-                InputStream in = getResource(name.substring(RES_PREFIX.length()));
-                if (in == null)
-                    return null;
-                Image img = Image.create(in, mutable);
-                in.close();
-                return img;
+                try (InputStream in = getResource(name.substring(RES_PREFIX.length()))) {
+                    if (in == null)
+                        return null;
+                    Image img = Image.create(in, mutable);
+                    return img;
+                }
             }
             return Image.create(name);
         }
@@ -341,12 +344,12 @@ public abstract class FlintUI extends View {
     public Font loadFont(String name) {
         try {
             if (name.startsWith(RES_PREFIX)) {
-                InputStream in = getResource(name.substring(RES_PREFIX.length()));
-                if (in == null)
-                    throw new UncheckedIOException(new IOException("Font not found"));
-                Font font = new Font(in);
-                in.close();
-                return font;
+                try (InputStream in = getResource(name.substring(RES_PREFIX.length()))) {
+                    if (in == null)
+                        throw new UncheckedIOException(new IOException("Font not found"));
+                    Font font = new Font(in);
+                    return font;
+                }
             }
             return new Font(name);
         }
