@@ -196,13 +196,8 @@ public class ScrollView extends PanelView {
                 return this;
             if (content != null) {
                 View v = content.hitTest(x, y);
-                if (v == null)
-                    return this;
-                while (v != this) {
-                    if (v.manipulationMode() == true)
-                        return v;
-                    v = v.parent;
-                }
+                if (v != null && v.manipulationMode())
+                    return v;
             }
             return this;
         }
