@@ -25,8 +25,9 @@ public class ImageView extends View {
 
         static ScaleType fromValue(int value) {
             return switch (value) {
-                case 0 -> CENTER_CROP;
-                case 1 -> FIT_CENTER;
+                case 0 -> CENTER;
+                case 1 -> CENTER_CROP;
+                case 2 -> FIT_CENTER;
                 default -> FIT_XY;
             };
         }
@@ -90,7 +91,7 @@ public class ImageView extends View {
             }
             case 2: {   /* FIT_CENTER */
                 int x, y, w, h;
-                if (((long)actualWidth * img.getHeight()) < ((long)actualHeight / img.getWidth())) {
+                if (((long)actualWidth * img.getHeight()) < ((long)actualHeight * img.getWidth())) {
                     w = actualWidth;
                     h = img.getHeight() * actualWidth / img.getWidth();
                     x = this.x;
@@ -140,7 +141,10 @@ public class ImageView extends View {
 
     public void setImage(Image img) {
         image = img;
-        invalidateVisual();
+        if (width == View.WRAP_CONTENT || height == View.WRAP_CONTENT)
+            invalidateLayout();
+        else
+            invalidateVisual();
     }
 
     public ScaleType getScaleType() {

@@ -115,6 +115,7 @@ public abstract class View {
                 OnClickListener clickListener = onClickListener;
                 if (clickListener != null && isPressing && containsPoint(event.x, event.y))
                     clickListener.onClick(this);
+                isPressing = false;
                 return;
             }
             case MotionEvent.ACTION_MOVE: {

@@ -40,7 +40,7 @@ public class ProgressBar extends PanelView {
             color,
             this.x + thk, this.y + thk,
             value, actualHeight - (thk << 1),
-            topLeftRadius - thk, topRightRadius - thk, bottomLeftRadius - thk, bottomRightRadius - thk
+            topLeftRadius - thk, topRightRadius - thk, bottomRightRadius - thk, bottomLeftRadius - thk
         );
     }
 
@@ -98,7 +98,7 @@ public class ProgressBar extends PanelView {
     }
 
     public void setMax(int max) {
-        if (max < 0)
+        if (max <= 0)
             max = 1;
         if (this.max != max) {
             if (value > max)
@@ -127,8 +127,10 @@ public class ProgressBar extends PanelView {
             value = max;
         if (this.value != value) {
             int w = actualWidth - (getBorderThickness() << 1);
-            if (!animate)
+            if (!animate) {
                 currValue = w * value / max;
+                diffValue = 0;
+            }
             else {
                 currValue = calcCurrValue();
                 diffValue = (w * value / max) - currValue;

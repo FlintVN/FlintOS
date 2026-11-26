@@ -59,8 +59,8 @@ public class Button extends PanelView {
     protected void onDraw(Graphics g) {
         int r1 = topLeftRadius;
         int r2 = topRightRadius;
-        int r3 = bottomLeftRadius;
-        int r4 = bottomRightRadius;
+        int r3 = bottomRightRadius;
+        int r4 = bottomLeftRadius;
 
         int x = this.x;
         int y = this.y;
