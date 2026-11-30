@@ -27,6 +27,7 @@ extern char *getNextValue(char *value, char seperator, uint32_t *len);
 
 static void flintTerminated(Flint *flint) {
     FProcess *process = (FProcess *)flint;
+    fosMutex.lock();
     if (process == homeApp)
         homeApp = NULL;
     if (process == allowForeground) {
@@ -39,7 +40,6 @@ static void flintTerminated(Flint *flint) {
         if (homeApp != NULL)
             homeApp->getEventQueue()->postEvent(&foregroundEvent);
     }
-    fosMutex.lock();
     processList.remove(process);
     process->freeAll();
     FosDbg::getInstance()->removeTarget(flint);
@@ -312,12 +312,12 @@ static FProcess *openApp(FExec *ctx, const char *file, JStringArray *args) {
         }
     }
 
+    process->setCwd("/");
+    FlintOS::setForeground(process);
     if (!runNewApp(ctx, process, &manifest, args)) {
         flintTerminated(process);
         return NULL;
     }
-    process->setCwd("/");
-    FlintOS::setForeground(process);
     return process;
 }
 
@@ -351,11 +351,11 @@ static FProcess *openApp(FExec *ctx, const char *file, uint32_t argc, const char
         }
     }
 
+    FlintOS::setForeground(process);
     if (!runNewApp(ctx, process, &manifest, args)) {
         flintTerminated(process);
         return NULL;
     }
-    FlintOS::setForeground(process);
     return process;
 }
 
@@ -383,26 +383,37 @@ FList<FProcess> *FlintOS::getProcesses(void) {
 bool FlintOS::isForeground(FProcess *process, bool checkOnly) {
     if (process == currentForeground)
         return true;
-    if (process == allowForeground) {
-        if (!checkOnly) {
-            if (currentForeground != NULL)
-                currentForeground->getEventQueue()->postEvent(&backgroundEvent);
-            currentForeground = allowForeground;
-        }
+    if (process != allowForeground)
+        return false;
+    if (checkOnly)
         return true;
+    bool ret = false;
+    fosMutex.lock();
+    if (process == allowForeground) {
+        if (currentForeground != NULL && currentForeground != process)
+            currentForeground->getEventQueue()->postEvent(&backgroundEvent);
+        currentForeground = allowForeground;
+        ret = true;
     }
-    return false;
+    else
+        ret = (process == currentForeground);
+    fosMutex.unlock();
+    return ret;
 }
 
 void FlintOS::setForeground(FProcess *process) {
+    fosMutex.lock();
     allowForeground = process;
     process->getEventQueue()->postEvent(&foregroundEvent);
+    fosMutex.unlock();
 }
 
 bool FlintOS::postEvent(const FEvent *event) {
     if (event->type == KEY_EVENT && event->data[0] == HAL::KEY_RELEASED && event->data[1] == HAL::KEYCODE_HOME) {
+        fosMutex.lock();
         if (homeApp != NULL && homeApp != currentForeground && homeApp != allowForeground)
             setForeground(homeApp);
+        fosMutex.unlock();
         return true;
     }
     if (currentForeground == NULL)
