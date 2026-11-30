@@ -174,7 +174,6 @@ jobjectArray NativeWiFi_GetScanResult(FNIEnv *env) {
         wifiLock.unlock();
         return NULL;
     }
-    arrayObj->clearData();
     JObject **data = arrayObj->getData();
     for (uint16_t i = 0; i < count; i++) {
         HAL::WiFi::ApRecordType apRecords;
