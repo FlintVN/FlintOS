@@ -341,7 +341,7 @@ public abstract class FlintUI extends View {
         }
     }
 
-    public Font loadFont(String name) {
+    public static Font loadFont(String name) {
         try {
             if (name.startsWith(RES_PREFIX)) {
                 try (InputStream in = getResource(name.substring(RES_PREFIX.length()))) {
