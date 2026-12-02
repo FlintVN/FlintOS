@@ -151,6 +151,9 @@ public class Connector {
             throw new IllegalArgumentException(e.getMessage());
         }
 
+        if (url.getProtocol().equals("https"))
+            throw new ConnectionNotFoundException("HTTPS requires Flint TLS");
+
         URLConnection uc = url.openConnection();
         if (!(uc instanceof HttpURLConnection))
             throw new ConnectionNotFoundException("Not an HTTP connection: " + name);

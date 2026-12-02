@@ -9,22 +9,31 @@ import java.net.URL;
 import java.net.HttpURLConnection;
 
 class HttpConnectionImpl implements HttpConnection {
-    private final HttpURLConnection conn;
+    final HttpURLConnection conn;
 
     HttpConnectionImpl(HttpURLConnection conn) {
         this.conn = conn;
     }
 
-    public String getType() {
-        return conn.getContentType();
+    boolean isClosed() {
+        return false;
     }
 
-    public String getEncoding() {
-        return conn.getContentEncoding();
+    final void ensureOpen() throws IOException {
+        if (isClosed())
+            throw new IOException("Connection is closed");
     }
 
-    public long getLength() {
-        return conn.getContentLengthLong();
+    public synchronized String getType() {
+        return isClosed() ? null : conn.getContentType();
+    }
+
+    public synchronized String getEncoding() {
+        return isClosed() ? null : conn.getContentEncoding();
+    }
+
+    public synchronized long getLength() {
+        return isClosed() ? -1 : conn.getContentLengthLong();
     }
 
     public String getURL() {
@@ -61,7 +70,8 @@ class HttpConnectionImpl implements HttpConnection {
         return conn.getRequestMethod();
     }
 
-    public void setRequestMethod(String method) throws IOException {
+    public synchronized void setRequestMethod(String method) throws IOException {
+        ensureOpen();
         if (!HttpConnection.GET.equals(method) && !HttpConnection.POST.equals(method) && !HttpConnection.HEAD.equals(method))
             throw new IOException("Unsupported method: " + method);
         conn.setRequestMethod(method);
@@ -71,7 +81,8 @@ class HttpConnectionImpl implements HttpConnection {
         return conn.getRequestProperty(key);
     }
 
-    public void setRequestProperty(String key, String value) throws IOException {
+    public synchronized void setRequestProperty(String key, String value) throws IOException {
+        ensureOpen();
         try {
             conn.setRequestProperty(key, value);
         }
@@ -80,43 +91,53 @@ class HttpConnectionImpl implements HttpConnection {
         }
     }
 
-    public int getResponseCode() throws IOException {
+    public synchronized int getResponseCode() throws IOException {
+        ensureOpen();
         return conn.getResponseCode();
     }
 
-    public String getResponseMessage() throws IOException {
+    public synchronized String getResponseMessage() throws IOException {
+        ensureOpen();
         return conn.getResponseMessage();
     }
 
-    public long getExpiration() throws IOException {
+    public synchronized long getExpiration() throws IOException {
+        ensureOpen();
         return conn.getExpiration();
     }
 
-    public long getDate() throws IOException {
+    public synchronized long getDate() throws IOException {
+        ensureOpen();
         return conn.getDate();
     }
 
-    public long getLastModified() throws IOException {
+    public synchronized long getLastModified() throws IOException {
+        ensureOpen();
         return conn.getLastModified();
     }
 
-    public String getHeaderField(String name) throws IOException {
+    public synchronized String getHeaderField(String name) throws IOException {
+        ensureOpen();
         return conn.getHeaderField(name);
     }
 
-    public int getHeaderFieldInt(String name, int def) throws IOException {
+    public synchronized int getHeaderFieldInt(String name, int def) throws IOException {
+        ensureOpen();
         return conn.getHeaderFieldInt(name, def);
     }
 
-    public long getHeaderFieldDate(String name, long def) throws IOException {
+    public synchronized long getHeaderFieldDate(String name, long def) throws IOException {
+        ensureOpen();
         return conn.getHeaderFieldDate(name, def);
     }
 
-    public String getHeaderField(int n) throws IOException {
+    public synchronized String getHeaderField(int n) throws IOException {
+        ensureOpen();
         return conn.getHeaderField(n + 1);
     }
 
-    public String getHeaderFieldKey(int n) throws IOException {
+    public synchronized String getHeaderFieldKey(int n) throws IOException {
+        ensureOpen();
         return conn.getHeaderFieldKey(n + 1);
     }
 
