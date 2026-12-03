@@ -1,7 +1,7 @@
 package flint.util;
 
 public class Mp3Decoder implements AutoCloseable {
-    private int handle = -1;
+    private long handle = -1;
     private byte[] buf;
     private int off, len;
 
@@ -23,7 +23,7 @@ public class Mp3Decoder implements AutoCloseable {
         return len == 0;
     }
 
-    private native static int init();
+    private native static long init();
 
     public synchronized native int decode(byte[] b, int off, int len);
 

@@ -236,8 +236,8 @@ struct MidiSynth {
 
 class JMidiSynth : public JObject {
 public:
-    jint getHandle(void) { return getFieldByIndex(0)->getInt32(); }
-    void setHandle(jint val) { getFieldByIndex(0)->setInt32(val); }
+    uintptr_t getHandle(void) { return (uintptr_t)getFieldByIndex(0)->getInt64(); }
+    void setHandle(uintptr_t val) { getFieldByIndex(0)->setInt64((int64_t)val); }
 private:
     JMidiSynth(const JMidiSynth &) = delete;
     void operator=(const JMidiSynth &) = delete;
@@ -1014,7 +1014,7 @@ static uint32_t renderSynth(MidiSynth *s, int8_t *out, uint32_t samples) {
 }
 
 static MidiSynth *getSynth(FNIEnv *env, jobject obj) {
-    jint hook = ((JMidiSynth *)obj)->getHandle();
+    uintptr_t hook = ((JMidiSynth *)obj)->getHandle();
     if (hook == -1) {
         env->throwNew(env->findClass("java/lang/IllegalStateException"), "The synthesizer has been closed");
         return NULL;
@@ -1022,7 +1022,7 @@ static MidiSynth *getSynth(FNIEnv *env, jobject obj) {
     return (MidiSynth *)((Hook *)hook)->getHandle();
 }
 
-jint NativeMidiSynth_Init(FNIEnv *env, jint sampleRate) {
+jlong NativeMidiSynth_Init(FNIEnv *env, jint sampleRate) {
     if (sampleRate <= 0) {
         env->throwNew(env->findClass("java/lang/IllegalArgumentException"), "Invalid sample rate");
         return -1;
@@ -1055,7 +1055,7 @@ jint NativeMidiSynth_Init(FNIEnv *env, jint sampleRate) {
         return -1;
     }
 
-    return (jint)hook;
+    return (jlong)(int64_t)hook;
 }
 
 jvoid NativeMidiSynth_Send(FNIEnv *env, jobject obj, jint msg) {

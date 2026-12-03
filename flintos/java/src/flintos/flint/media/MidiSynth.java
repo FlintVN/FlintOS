@@ -1,7 +1,7 @@
 package flint.media;
 
 public final class MidiSynth implements AutoCloseable {
-    private int handle = -1;
+    private long handle = -1;
     private final int sampleRate;
 
     public MidiSynth(int sampleRate) {
@@ -15,7 +15,7 @@ public final class MidiSynth implements AutoCloseable {
         return sampleRate;
     }
 
-    private static native int init(int sampleRate);
+    private static native long init(int sampleRate);
 
     public synchronized native void send(int msg);
 

@@ -10,14 +10,14 @@
 
 class JMp3Decoder : public JObject {
 public:
-    jint getHandle(void) { return getFieldByIndex(0)->getInt32(); }
-    jbyteArray getBuf(void) { return (jbyteArray)getFieldByIndex(1)->getObj(); }
-    jint getOff(void) { return getFieldByIndex(2)->getInt32(); }
-    jint getLen(void) { return getFieldByIndex(3)->getInt32(); }
+    uintptr_t getHandle(void) { return (uintptr_t)getFieldByIndex(0)->getInt64(); }
+    jbyteArray getBuf(void) { return (jbyteArray)getFieldByIndex(2)->getObj(); }
+    jint getOff(void) { return getFieldByIndex(3)->getInt32(); }
+    jint getLen(void) { return getFieldByIndex(4)->getInt32(); }
 
-    void setHandle(jint val) { getFieldByIndex(0)->setInt32(val); }
-    void setOff(jint val) { getFieldByIndex(2)->setInt32(val); }
-    void setLen(jint val) { getFieldByIndex(3)->setInt32(val); }
+    void setHandle(uintptr_t val) { getFieldByIndex(0)->setInt64((int64_t)val); }
+    void setOff(jint val) { getFieldByIndex(3)->setInt32(val); }
+    void setLen(jint val) { getFieldByIndex(4)->setInt32(val); }
 private:
     JMp3Decoder(const JMp3Decoder &) = delete;
     void operator=(const JMp3Decoder &) = delete;
@@ -33,11 +33,11 @@ struct flint_mp3dec_t : public mp3dec_t {
     mp3d_sample_t pcmBuf[MINIMP3_MAX_SAMPLES_PER_FRAME];
 };
 
-static flint_mp3dec_t *getMp3DecFromHook(jint hook) {
+static flint_mp3dec_t *getMp3DecFromHook(uintptr_t hook) {
     return (flint_mp3dec_t *)((Hook *)hook)->getHandle();
 }
 
-jint NativeMp3Decoder_Init(FNIEnv *env) {
+jlong NativeMp3Decoder_Init(FNIEnv *env) {
     FExec *exec = (FExec *)env;
     Flint *flint = exec->getFlint();
 
@@ -59,14 +59,14 @@ jint NativeMp3Decoder_Init(FNIEnv *env) {
         return -1;
     }
 
-    return (jint)hook;
+    return (jlong)(int64_t)hook;
 }
 
 jint NativeMp3Decoder_Decode(FNIEnv *env, jobject obj, jbyteArray b, jint off, jint len) {
     if (!CheckArrayIndexSize(env, b, off, len)) return -1;
     mp3dec_frame_info_t info;
     JMp3Decoder *decoder = (JMp3Decoder *)obj;
-    int32_t hook = decoder->getHandle();
+    uintptr_t hook = decoder->getHandle();
     if (hook == -1) {
         env->throwNew(env->findClass("java/lang/IllegalStateException"), "The decoder has been closed");
         return -1;

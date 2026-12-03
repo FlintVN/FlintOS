@@ -6,12 +6,12 @@
 
 class JProcess : public JObject {
 public:
-    jint getHandle() { return getFieldByIndex(0)->getInt32(); }
-    jstring getName() { return (jstring)getFieldByIndex(1)->getObj(); }
-    jstringArray getArgs() { return (jstringArray)getFieldByIndex(2)->getObj(); }
+    uintptr_t getHandle() { return (uintptr_t)getFieldByIndex(0)->getInt64(); }
+    jstring getName() { return (jstring)getFieldByIndex(2)->getObj(); }
+    jstringArray getArgs() { return (jstringArray)getFieldByIndex(3)->getObj(); }
 
-    void setHandle(jint val) { getFieldByIndex(0)->setInt32(val); }
-    void setName(jstring val) { getFieldByIndex(1)->setObj(val); }
+    void setHandle(uintptr_t val) { getFieldByIndex(0)->setInt64((int64_t)val); }
+    void setName(jstring val) { getFieldByIndex(2)->setObj(val); }
 };
 
 static bool ResolvePath(FNIEnv *env, jstring name, char *buff, uint32_t buffSize) {
@@ -30,11 +30,11 @@ static bool ResolvePath(FNIEnv *env, jstring name, char *buff, uint32_t buffSize
 jvoid NativeProcess_Start(FNIEnv *env, jobject obj) {
     char buff[FILE_NAME_BUFF_SIZE];
     JProcess *p = (JProcess *)obj;
-    uint32_t handle = p->getHandle();
+    uintptr_t handle = p->getHandle();
     FProcess *fprocess;
     if (handle != -1) {
         FlintOS::lock();
-        fprocess = FlintOS::getProcesses()->find([&handle](FProcess *item) -> bool { return (jint)item == handle; });
+        fprocess = FlintOS::getProcesses()->find([&handle](FProcess *item) -> bool { return (uintptr_t)item == handle; });
         if (fprocess != NULL) {
             FlintOS::unlock();
             env->throwNew(env->findClass("java/lang/IllegalStateException"), "Cannot restart an existing process");
@@ -49,15 +49,15 @@ jvoid NativeProcess_Start(FNIEnv *env, jobject obj) {
         env->throwNew(excpCls, "Process start failed");
         return;
     }
-    p->setHandle((jint)fprocess);
+    p->setHandle((uintptr_t)fprocess);
 }
 
 jvoid NativeProcess_Close(FNIEnv *env, jobject obj) {
     JProcess *p = (JProcess *)obj;
-    jint handle = p->getHandle();
+    uintptr_t handle = p->getHandle();
     if (handle != -1) {
         FlintOS::lock();
-        FProcess *fprocess = FlintOS::getProcesses()->find([&handle](FProcess *item) -> bool { return (jint)item == handle; });
+        FProcess *fprocess = FlintOS::getProcesses()->find([&handle](FProcess *item) -> bool { return (uintptr_t)item == handle; });
         if (fprocess != NULL)
             fprocess->terminateRequest();
         FlintOS::unlock();
@@ -67,10 +67,10 @@ jvoid NativeProcess_Close(FNIEnv *env, jobject obj) {
 
 jvoid NativeProcess_Foreground(FNIEnv *env, jobject obj) {
     JProcess *p = (JProcess *)obj;
-    jint handle = p->getHandle();
+    uintptr_t handle = p->getHandle();
     if (handle != -1) {
         FlintOS::lock();
-        FProcess *fprocess = FlintOS::getProcesses()->find([&handle](FProcess *item) -> bool { return (jint)item == handle; });
+        FProcess *fprocess = FlintOS::getProcesses()->find([&handle](FProcess *item) -> bool { return (uintptr_t)item == handle; });
         if (fprocess != NULL)
             FlintOS::setForeground(fprocess);
         FlintOS::unlock();
@@ -101,7 +101,7 @@ jobjectArray NativeProcess_GetProcesses(FNIEnv *env) {
                 env->freeObject(arrayObj);
                 return NULL;
             }
-            ((JProcess *)data[i])->setHandle((jint)node);
+            ((JProcess *)data[i])->setHandle((uintptr_t)node);
             ((JProcess *)data[i])->setName(name);
             node = (FProcess *)node->next;
         }
