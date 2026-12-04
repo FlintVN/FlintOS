@@ -30,16 +30,17 @@ static void flintTerminated(Flint *flint) {
     fosMutex.lock();
     if (process == homeApp)
         homeApp = NULL;
-    if (process == allowForeground) {
-        allowForeground = homeApp;
-        if (homeApp != NULL)
-            homeApp->getEventQueue()->postEvent(&foregroundEvent);
-    }
     if (process == currentForeground) {
         currentForeground = homeApp;
-        if (homeApp != NULL)
-            homeApp->getEventQueue()->postEvent(&foregroundEvent);
+        if (currentForeground != NULL)
+            currentForeground->getEventQueue()->postEvent(&foregroundEvent);
     }
+    else if (process == allowForeground) {
+        allowForeground = currentForeground;
+        if (allowForeground != NULL)
+            allowForeground->getEventQueue()->postEvent(&foregroundEvent);
+    }
+
     processList.remove(process);
     process->freeAll();
     FosDbg::getInstance()->removeTarget(flint);
