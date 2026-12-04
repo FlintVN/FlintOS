@@ -7,6 +7,7 @@
 #include "flintos_native_wifi.h"
 #include "flintos_native_process.h"
 #include "flintos_native_display.h"
+#include "flintos_native_flint_ui.h"
 #include "flintos_native_audio_track.h"
 #include "flintos_native_mp3_decoder.h"
 #include "flintos_native_midi_synth.h"
@@ -26,6 +27,8 @@ static constexpr NativeClass ESP_NATIVE_CLASS_LIST[] = {
 
     NATIVE_CLASS("flint/system/Process",                  processMethods),
     NATIVE_CLASS("flint/system/NativeEventReceiver",      nativeEventReceiverMethods),
+
+    NATIVE_CLASS("flint/ui/FlintUI",                      nativeFlintUiMethods),
 
     NATIVE_CLASS("javax/microedition/lcdui/KeyConverter", midpKeyConverterMethods),
 };

@@ -307,6 +307,8 @@ public abstract class FlintUI extends View {
         }
     }
 
+    public static native int getArchDataModel();
+
     public static Image loadImage(String name) {
         return loadImage(name, false);
     }
