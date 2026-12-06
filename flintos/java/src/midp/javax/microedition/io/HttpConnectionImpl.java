@@ -25,15 +25,33 @@ class HttpConnectionImpl implements HttpConnection {
     }
 
     public synchronized String getType() {
-        return isClosed() ? null : conn.getContentType();
+        try {
+            beforeResponse();
+            return conn.getContentType();
+        }
+        catch (IOException e) {
+            return null;
+        }
     }
 
     public synchronized String getEncoding() {
-        return isClosed() ? null : conn.getContentEncoding();
+        try {
+            beforeResponse();
+            return conn.getContentEncoding();
+        }
+        catch (IOException e) {
+            return null;
+        }
     }
 
     public synchronized long getLength() {
-        return isClosed() ? -1 : conn.getContentLengthLong();
+        try {
+            beforeResponse();
+            return conn.getContentLengthLong();
+        }
+        catch (IOException e) {
+            return -1;
+        }
     }
 
     public String getURL() {
@@ -91,53 +109,53 @@ class HttpConnectionImpl implements HttpConnection {
         }
     }
 
-    public synchronized int getResponseCode() throws IOException {
+    void beforeResponse() throws IOException {
         ensureOpen();
+    }
+
+    public synchronized int getResponseCode() throws IOException {
+        beforeResponse();
         return conn.getResponseCode();
     }
 
     public synchronized String getResponseMessage() throws IOException {
-        ensureOpen();
+        beforeResponse();
         return conn.getResponseMessage();
     }
 
     public synchronized long getExpiration() throws IOException {
-        ensureOpen();
-        return conn.getExpiration();
+        return getHeaderFieldDate("expires", 0);
     }
 
     public synchronized long getDate() throws IOException {
-        ensureOpen();
-        return conn.getDate();
+        return getHeaderFieldDate("date", 0);
     }
 
     public synchronized long getLastModified() throws IOException {
-        ensureOpen();
-        return conn.getLastModified();
+        return getHeaderFieldDate("last-modified", 0);
     }
 
     public synchronized String getHeaderField(String name) throws IOException {
-        ensureOpen();
+        getResponseCode();
         return conn.getHeaderField(name);
     }
 
     public synchronized int getHeaderFieldInt(String name, int def) throws IOException {
-        ensureOpen();
+        getResponseCode();
         return conn.getHeaderFieldInt(name, def);
     }
 
     public synchronized long getHeaderFieldDate(String name, long def) throws IOException {
-        ensureOpen();
-        return conn.getHeaderFieldDate(name, def);
+        return HttpDate.parse(getHeaderField(name), def);
     }
 
     public synchronized String getHeaderField(int n) throws IOException {
-        ensureOpen();
+        getResponseCode();
         return conn.getHeaderField(n + 1);
     }
 
     public synchronized String getHeaderFieldKey(int n) throws IOException {
-        ensureOpen();
+        getResponseCode();
         return conn.getHeaderFieldKey(n + 1);
     }
 

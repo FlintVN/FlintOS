@@ -54,7 +54,7 @@ abstract class ConnectionHandler {
     private static final ConnectionHandler HTTP = new ConnectionHandler() {
         @Override
         Connection open(String name, int mode, boolean timeouts) throws IOException {
-            URLConnection connection = openUrl(name);
+            URLConnection connection = parseUrl(name).openConnection();
             if (!(connection instanceof HttpURLConnection))
                 throw new ConnectionNotFoundException("Unsupported URL handler for http");
 
@@ -68,7 +68,17 @@ abstract class ConnectionHandler {
     private static final ConnectionHandler HTTPS = new ConnectionHandler() {
         @Override
         Connection open(String name, int mode, boolean timeouts) throws IOException {
-            URLConnection connection = openUrl(name);
+            URL url = parseUrl(name);
+            String host = url.getHost();
+            if (host == null || host.isEmpty())
+                throw new IllegalArgumentException("Missing HTTPS host");
+
+            int port = url.getPort();
+            // URL uses -1 both for an omitted port and for a literal -1.
+            if (port < -1 || port == 0 || port > 65535 || (port == -1 && hasPortNumber(url.getAuthority())))
+                throw new IllegalArgumentException("Invalid HTTPS port: " + port);
+
+            URLConnection connection = url.openConnection();
             if (!(connection instanceof HttpsURLConnection))
                 throw new ConnectionNotFoundException("Unsupported URL handler for https");
 
@@ -95,15 +105,21 @@ abstract class ConnectionHandler {
         };
     }
 
-    private static URLConnection openUrl(String name) throws IOException {
-        URL url;
+    private static URL parseUrl(String name) {
         try {
-            url = new URL(name);
+            return new URL(name);
         }
         catch (MalformedURLException e) {
             throw new IllegalArgumentException(e.getMessage());
         }
-        return url.openConnection();
+    }
+
+    private static boolean hasPortNumber(String authority) {
+        if (authority == null)
+            return false;
+        int separator = authority.lastIndexOf(':');
+        return separator > Math.max(authority.lastIndexOf('@'), authority.lastIndexOf(']'))
+            && separator < authority.length() - 1;
     }
 
     private static void configureHttp(HttpURLConnection connection, boolean timeouts) {

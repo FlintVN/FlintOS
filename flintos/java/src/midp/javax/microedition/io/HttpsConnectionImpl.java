@@ -1,8 +1,10 @@
 package javax.microedition.io;
 
+import java.io.DataOutputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import javax.microedition.pki.Certificate;
 import flint.net.www.protocol.https.HttpsURLConnection;
@@ -11,9 +13,13 @@ import flint.net.www.protocol.https.HttpsURLConnection.SessionInfo;
 final class HttpsConnectionImpl extends HttpConnectionImpl implements HttpsConnection {
     private final HttpsURLConnection https;
     private final int mode;
+    private final Object transportState = new Object();
+    private boolean openingOutput;
     private boolean closed;
+    private volatile boolean aborted;
     private boolean inputOpened;
-    private boolean outputOpened;
+    private OutputStream requestOutput;
+    private volatile boolean requestStarted;
     private int openStreams;
 
     HttpsConnectionImpl(HttpsURLConnection https, int mode) {
@@ -24,19 +30,107 @@ final class HttpsConnectionImpl extends HttpConnectionImpl implements HttpsConne
     }
 
     @Override
+    void beforeResponse() throws IOException {
+        super.beforeResponse();
+        if (requestOutput != null) {
+            requestOutput.close();
+            ensureOpen();
+        }
+        requestStarted = true;
+    }
+
+    @Override
     public synchronized SecurityInfo getSecurityInfo() throws IOException {
-        ensureOpen();
+        beforeResponse();
         return new MidpSecurityInfo(https.getSessionInfo());
     }
 
     @Override
     boolean isClosed() {
-        return closed;
+        return closed || aborted;
+    }
+
+    @Override
+    public synchronized void setRequestMethod(String method) throws IOException {
+        ensureOpen();
+        if (requestOutput == null || requestStarted)
+            super.setRequestMethod(method);
+    }
+
+    @Override
+    public synchronized void setRequestProperty(String key, String value) throws IOException {
+        ensureOpen();
+        if (requestOutput == null || requestStarted)
+            super.setRequestProperty(key, value);
     }
 
     private synchronized void streamClosed() {
-        if (--openStreams == 0 && closed)
+        if (--openStreams == 0 && closed && !aborted)
             https.disconnect();
+    }
+
+    private void abortTransport() {
+        synchronized (transportState) {
+            aborted = true;
+            // FlintJDK holds its connection lock during the first output open.
+            if (openingOutput)
+                return;
+        }
+        https.disconnect();
+    }
+
+    private OutputStream startRequestBody() throws IOException {
+        synchronized (transportState) {
+            if (aborted)
+                throw new InterruptedIOException("HTTPS stream closed during I/O");
+            openingOutput = true;
+            requestStarted = true;
+        }
+
+        try {
+            return https.getOutputStream();
+        }
+        finally {
+            boolean disconnect;
+            synchronized (transportState) {
+                openingOutput = false;
+                disconnect = aborted;
+            }
+            if (disconnect)
+                https.disconnect();
+        }
+    }
+
+    private final class StreamState {
+        private boolean closed;
+        private boolean active;
+        private boolean interrupted;
+
+        synchronized void begin() throws IOException {
+            if (closed || aborted)
+                throw new IOException("Stream is closed");
+            if (active)
+                throw new IOException("Stream I/O is already in progress");
+            active = true;
+        }
+
+        synchronized void finish() throws InterruptedIOException {
+            active = false;
+            if (interrupted || aborted)
+                throw new InterruptedIOException("HTTPS stream closed during I/O");
+        }
+
+        synchronized boolean markClosed() {
+            if (closed)
+                return false;
+            closed = true;
+            interrupted = active;
+            return true;
+        }
+
+        synchronized boolean hasInterruptedOperation() {
+            return interrupted;
+        }
     }
 
     @Override
@@ -45,19 +139,66 @@ final class HttpsConnectionImpl extends HttpConnectionImpl implements HttpsConne
         if (mode == Connector.WRITE || inputOpened)
             throw new IOException("Input stream unavailable");
 
+        beforeResponse();
         InputStream stream = https.getInputStream();
         inputOpened = true;
         openStreams++;
         return new FilterInputStream(stream) {
-            private boolean released;
+            private final StreamState state = new StreamState();
 
             @Override
-            public synchronized void close() throws IOException {
-                if (released)
-                    return;
-                released = true;
+            public int read() throws IOException {
+                state.begin();
                 try {
-                    super.close();
+                    return super.read();
+                }
+                finally {
+                    state.finish();
+                }
+            }
+
+            @Override
+            public int read(byte[] data, int offset, int length) throws IOException {
+                state.begin();
+                try {
+                    return super.read(data, offset, length);
+                }
+                finally {
+                    state.finish();
+                }
+            }
+
+            @Override
+            public long skip(long count) throws IOException {
+                state.begin();
+                try {
+                    return super.skip(count);
+                }
+                finally {
+                    state.finish();
+                }
+            }
+
+            @Override
+            public int available() throws IOException {
+                state.begin();
+                try {
+                    return super.available();
+                }
+                finally {
+                    state.finish();
+                }
+            }
+
+            @Override
+            public void close() throws IOException {
+                if (!state.markClosed())
+                    return;
+                try {
+                    if (state.hasInterruptedOperation())
+                        abortTransport();
+                    else if (!aborted)
+                        super.close();
                 }
                 finally {
                     streamClosed();
@@ -69,51 +210,100 @@ final class HttpsConnectionImpl extends HttpConnectionImpl implements HttpsConne
     @Override
     public synchronized OutputStream openOutputStream() throws IOException {
         ensureOpen();
-        if (mode == Connector.READ || outputOpened)
+        if (mode == Connector.READ || requestOutput != null)
             throw new IOException("Output stream unavailable");
 
-        OutputStream stream = https.getOutputStream();
-        outputOpened = true;
+        try {
+            String contentLength = https.getRequestProperty("Content-Length");
+            if (contentLength == null)
+                https.setChunkedStreamingMode(0);
+            else
+                https.setFixedLengthStreamingMode(Long.parseLong(contentLength.trim()));
+        }
+        catch (IllegalArgumentException | IllegalStateException e) {
+            throw new IOException(e.getMessage());
+        }
+
         openStreams++;
-        return new OutputStream() {
-            private boolean released;
+        requestOutput = new OutputStream() {
+            private final StreamState state = new StreamState();
+            private OutputStream stream;
 
-            private void ensureWritable() throws IOException {
-                if (released)
-                    throw new IOException("Output stream is closed");
+            private OutputStream requestStream() throws IOException {
+                if (stream == null)
+                    stream = startRequestBody();
+                if (aborted)
+                    throw new InterruptedIOException("HTTPS stream closed during I/O");
+                return stream;
             }
 
             @Override
-            public synchronized void write(int value) throws IOException {
-                ensureWritable();
-                stream.write(value);
-            }
-
-            @Override
-            public synchronized void write(byte[] data, int offset, int length) throws IOException {
-                ensureWritable();
-                stream.write(data, offset, length);
-            }
-
-            @Override
-            public synchronized void flush() throws IOException {
-                ensureWritable();
-                stream.flush();
-            }
-
-            @Override
-            public synchronized void close() throws IOException {
-                if (released)
-                    return;
-                released = true;
+            public void write(int value) throws IOException {
+                state.begin();
                 try {
-                    stream.close();
-                    // The HTTP implementation buffers request data until response processing.
-                    https.getResponseCode();
+                    requestStream().write(value);
+                }
+                finally {
+                    state.finish();
+                }
+            }
+
+            @Override
+            public void write(byte[] data, int offset, int length) throws IOException {
+                if (offset < 0 || length < 0 || offset > data.length - length)
+                    throw new IndexOutOfBoundsException();
+                state.begin();
+                try {
+                    if (length != 0)
+                        requestStream().write(data, offset, length);
+                }
+                finally {
+                    state.finish();
+                }
+            }
+
+            @Override
+            public void flush() throws IOException {
+                state.begin();
+                try {
+                    requestStream().flush();
+                }
+                finally {
+                    state.finish();
+                }
+            }
+
+            @Override
+            public void close() throws IOException {
+                if (!state.markClosed())
+                    return;
+                try {
+                    if (state.hasInterruptedOperation())
+                        abortTransport();
+                    else if (!aborted)
+                        requestStream().close();
+                }
+                catch (IOException e) {
+                    if (!aborted)
+                        abortTransport();
+                    throw e;
                 }
                 finally {
                     streamClosed();
                 }
+            }
+        };
+        return requestOutput;
+    }
+
+    @Override
+    public DataOutputStream openDataOutputStream() throws IOException {
+        OutputStream stream = openOutputStream();
+        return new DataOutputStream(stream) {
+            @Override
+            public void close() throws IOException {
+                // FilterOutputStream.close() would wait on the DataOutputStream's write lock.
+                stream.close();
             }
         };
     }
@@ -122,7 +312,7 @@ final class HttpsConnectionImpl extends HttpConnectionImpl implements HttpsConne
     public synchronized void close() {
         if (!closed) {
             closed = true;
-            if (openStreams == 0)
+            if (openStreams == 0 && !aborted)
                 https.disconnect();
         }
     }
