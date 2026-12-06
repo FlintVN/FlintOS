@@ -11,7 +11,6 @@
 #include "flintos_audio_service.h"
 #include "flintos_input_service.h"
 #include "flintos_display_service.h"
-#include "flintos_zip_class_cache.h"
 
 static FProcess *homeApp = NULL;
 static FProcess *allowForeground = NULL;
@@ -129,7 +128,7 @@ void FlintOS::main(void) {
     }
     if (HAL::Devices::wifi() != NULL)
         HAL::Devices::wifi()->init();
-    ZipClassCache::init();
+    Flint::init();
     initDefaultApps();
     startup();
     FlintAPI::Thread::create((void (*)(void *))debuggerTask, NULL, 6144, FlintAPI::Thread::THREAD_PRIORITY_MEDIUM);

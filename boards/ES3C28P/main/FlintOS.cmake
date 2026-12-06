@@ -24,6 +24,7 @@ set(FLINTOS_SRCS
     "../../../flintjvm/vm/src/flint_java_class_dict_node.cpp"
     "../../../flintjvm/vm/src/flint_java_string_dict_node.cpp"
     "../../../flintjvm/vm/src/flint_native_interface.cpp"
+    "../../../flintjvm/vm/src/flint_zip_class_entry_cache.cpp"
 
     "../../../flintjvm/impl/src/lwip_system_net_api.cpp"
 
@@ -80,7 +81,6 @@ set(FLINTOS_SRCS
     "../../../flintos/core/src/flintos_audio_service.cpp"
     "../../../flintos/core/src/flintos_input_service.cpp"
     "../../../flintos/core/src/flintos_display_service.cpp"
-    "../../../flintos/core/src/flintos_zip_class_cache.cpp"
 
     "../../../flintos/native/src/flintos_native.cpp"
     "../../../flintos/native/src/flintos_native_wifi.cpp"
