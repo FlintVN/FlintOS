@@ -7,12 +7,27 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.net.URL;
 import java.net.HttpURLConnection;
+import java.util.Comparator;
+import java.util.Map;
+import java.util.TreeMap;
 
 class HttpConnectionImpl implements HttpConnection {
+    private static final Comparator<String> HEADER_NAMES = new Comparator<String>() {
+        @Override
+        public int compare(String first, String second) {
+            return first.compareToIgnoreCase(second);
+        }
+    };
+
     private final HttpURLConnection conn;
+    private Map<String, String> requestProperties;
 
     HttpConnectionImpl(HttpURLConnection conn) {
         this.conn = conn;
+        for (String key : conn.getRequestProperties().keySet()) {
+            if (key != null)
+                rememberRequestProperty(key, conn.getRequestProperty(key));
+        }
     }
 
     boolean isClosed() {
@@ -95,14 +110,21 @@ class HttpConnectionImpl implements HttpConnection {
         conn.setRequestMethod(method);
     }
 
-    public String getRequestProperty(String key) {
-        return conn.getRequestProperty(key);
+    public synchronized String getRequestProperty(String key) {
+        return requestProperties == null || key == null ? null : requestProperties.get(key);
+    }
+
+    private void rememberRequestProperty(String key, String value) {
+        if (requestProperties == null)
+            requestProperties = new TreeMap<>(HEADER_NAMES);
+        requestProperties.put(key, value);
     }
 
     public synchronized void setRequestProperty(String key, String value) throws IOException {
         ensureOpen();
         try {
             conn.setRequestProperty(key, value);
+            rememberRequestProperty(key, value);
         }
         catch (IllegalStateException e) {
             throw new IOException(e.getMessage());
@@ -151,7 +173,7 @@ class HttpConnectionImpl implements HttpConnection {
 
     public synchronized String getHeaderField(int n) throws IOException {
         getResponseCode();
-        return conn.getHeaderField(n + 1);
+        return n < 0 || n == Integer.MAX_VALUE ? null : conn.getHeaderField(n + 1);
     }
 
     public synchronized String getHeaderFieldKey(int n) throws IOException {
