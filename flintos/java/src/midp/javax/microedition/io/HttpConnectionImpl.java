@@ -7,24 +7,66 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.net.URL;
 import java.net.HttpURLConnection;
+import java.util.Comparator;
+import java.util.Map;
+import java.util.TreeMap;
 
 class HttpConnectionImpl implements HttpConnection {
+    private static final Comparator<String> HEADER_NAMES = new Comparator<String>() {
+        @Override
+        public int compare(String first, String second) {
+            return first.compareToIgnoreCase(second);
+        }
+    };
+
     private final HttpURLConnection conn;
+    private Map<String, String> requestProperties;
 
     HttpConnectionImpl(HttpURLConnection conn) {
         this.conn = conn;
+        for (String key : conn.getRequestProperties().keySet()) {
+            if (key != null)
+                rememberRequestProperty(key, conn.getRequestProperty(key));
+        }
     }
 
-    public String getType() {
-        return conn.getContentType();
+    boolean isClosed() {
+        return false;
     }
 
-    public String getEncoding() {
-        return conn.getContentEncoding();
+    final void ensureOpen() throws IOException {
+        if (isClosed())
+            throw new IOException("Connection is closed");
     }
 
-    public long getLength() {
-        return conn.getContentLengthLong();
+    public synchronized String getType() {
+        try {
+            beforeResponse();
+            return conn.getContentType();
+        }
+        catch (IOException e) {
+            return null;
+        }
+    }
+
+    public synchronized String getEncoding() {
+        try {
+            beforeResponse();
+            return conn.getContentEncoding();
+        }
+        catch (IOException e) {
+            return null;
+        }
+    }
+
+    public synchronized long getLength() {
+        try {
+            beforeResponse();
+            return conn.getContentLengthLong();
+        }
+        catch (IOException e) {
+            return -1;
+        }
     }
 
     public String getURL() {
@@ -61,62 +103,81 @@ class HttpConnectionImpl implements HttpConnection {
         return conn.getRequestMethod();
     }
 
-    public void setRequestMethod(String method) throws IOException {
+    public synchronized void setRequestMethod(String method) throws IOException {
+        ensureOpen();
         if (!HttpConnection.GET.equals(method) && !HttpConnection.POST.equals(method) && !HttpConnection.HEAD.equals(method))
             throw new IOException("Unsupported method: " + method);
         conn.setRequestMethod(method);
     }
 
-    public String getRequestProperty(String key) {
-        return conn.getRequestProperty(key);
+    public synchronized String getRequestProperty(String key) {
+        return requestProperties == null || key == null ? null : requestProperties.get(key);
     }
 
-    public void setRequestProperty(String key, String value) throws IOException {
+    private void rememberRequestProperty(String key, String value) {
+        if (requestProperties == null)
+            requestProperties = new TreeMap<>(HEADER_NAMES);
+        requestProperties.put(key, value);
+    }
+
+    public synchronized void setRequestProperty(String key, String value) throws IOException {
+        ensureOpen();
         try {
             conn.setRequestProperty(key, value);
+            rememberRequestProperty(key, value);
         }
         catch (IllegalStateException e) {
             throw new IOException(e.getMessage());
         }
     }
 
-    public int getResponseCode() throws IOException {
+    void beforeResponse() throws IOException {
+        ensureOpen();
+    }
+
+    public synchronized int getResponseCode() throws IOException {
+        beforeResponse();
         return conn.getResponseCode();
     }
 
-    public String getResponseMessage() throws IOException {
+    public synchronized String getResponseMessage() throws IOException {
+        beforeResponse();
         return conn.getResponseMessage();
     }
 
-    public long getExpiration() throws IOException {
-        return conn.getExpiration();
+    public synchronized long getExpiration() throws IOException {
+        return getHeaderFieldDate("expires", 0);
     }
 
-    public long getDate() throws IOException {
-        return conn.getDate();
+    public synchronized long getDate() throws IOException {
+        return getHeaderFieldDate("date", 0);
     }
 
-    public long getLastModified() throws IOException {
-        return conn.getLastModified();
+    public synchronized long getLastModified() throws IOException {
+        return getHeaderFieldDate("last-modified", 0);
     }
 
-    public String getHeaderField(String name) throws IOException {
+    public synchronized String getHeaderField(String name) throws IOException {
+        getResponseCode();
         return conn.getHeaderField(name);
     }
 
-    public int getHeaderFieldInt(String name, int def) throws IOException {
+    public synchronized int getHeaderFieldInt(String name, int def) throws IOException {
+        getResponseCode();
         return conn.getHeaderFieldInt(name, def);
     }
 
-    public long getHeaderFieldDate(String name, long def) throws IOException {
-        return conn.getHeaderFieldDate(name, def);
+    public synchronized long getHeaderFieldDate(String name, long def) throws IOException {
+        return HttpDate.parse(getHeaderField(name), def);
     }
 
-    public String getHeaderField(int n) throws IOException {
-        return conn.getHeaderField(n + 1);
+    public synchronized String getHeaderField(int n) throws IOException {
+        getResponseCode();
+        return n < 0 || n == Integer.MAX_VALUE ? null : conn.getHeaderField(n + 1);
     }
 
-    public String getHeaderFieldKey(int n) throws IOException {
+    public synchronized String getHeaderFieldKey(int n) throws IOException {
+        getResponseCode();
         return conn.getHeaderFieldKey(n + 1);
     }
 
