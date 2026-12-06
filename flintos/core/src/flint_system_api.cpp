@@ -2,8 +2,6 @@
 #include <string.h>
 #include "flint.h"
 #include "flint_system_api.h"
-#include "flint_file_reader.h"
-#include "flint_zip_file_reader.h"
 
 const char *FlintAPI::System::getClassPath(uint32_t index) {
     static const char *jars[] = {
