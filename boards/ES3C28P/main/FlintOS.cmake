@@ -63,6 +63,7 @@ set(FLINTOS_SRCS
     "../../../flintjvm/native/draw/src/flint_gfx_common.cpp"
     "../../../flintjvm/native/draw/src/flint_rgb565_sw_gfx.cpp"
     "../../../flintjvm/native/draw/src/flint_png_decoder.cpp"
+    "../../../flintjvm/native/draw/src/flint_native_font.cpp"
     "../../../flintjvm/native/draw/src/flint_native_graphics.cpp"
     "../../../flintjvm/native/draw/src/flint_native_rgb565_image.cpp"
     "../../../flintjvm/native/draw/src/flint_native_image_decoder.cpp"

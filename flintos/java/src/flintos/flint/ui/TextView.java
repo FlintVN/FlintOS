@@ -78,8 +78,8 @@ public class TextView extends View {
     public void setText(String text) {
         this.text = text;
         if (text != null) {
-            textWidth = Graphics.measureStringWidth(text, font);
-            textHeight = Graphics.measureStringHeight(text, font);
+            textWidth = font.measureWidth(text);
+            textHeight = font.measureHeight(text);
         }
         else
             textWidth = textHeight = 0;
@@ -98,8 +98,8 @@ public class TextView extends View {
             throw new NullPointerException("font cannot be null");
         this.font = font;
         if (text != null) {
-            textWidth = Graphics.measureStringWidth(text, font);
-            textHeight = Graphics.measureStringHeight(text, font);
+            textWidth = font.measureWidth(text);
+            textHeight = font.measureHeight(text);
         }
         else
             textWidth = textHeight = 0;
