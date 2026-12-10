@@ -43,9 +43,9 @@ static void keyBoardTask(uint32_t tick) {
     const HAL::KeyBoard *keyBoard = HAL::Devices::keyBoard();
     if (keyBoard != NULL) {
         uint32_t keyCode;
-        HAL::KeyState state = keyBoard->read(&keyCode);
-        if (state != HAL::KEY_NONE) {
-            FEvent keyEvent = {.type = KEY_EVENT, .data = {state, keyCode}};
+        HAL::KeyAction action = keyBoard->read(&keyCode);
+        if (action == HAL::ACTION_DOWN || action == HAL::ACTION_UP) {
+            FEvent keyEvent = {.type = KEY_EVENT, .data = {action, keyCode}};
             FlintOS::postEvent(&keyEvent);
         }
     }

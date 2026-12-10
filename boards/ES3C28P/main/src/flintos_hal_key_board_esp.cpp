@@ -16,13 +16,13 @@ void EspKeyBoard::init(void) const {
     gpio_config(&io_conf);
 }
 
-HAL::KeyState EspKeyBoard::read(uint32_t *keyCode) const {
-    static HAL::KeyState oldState = HAL::KEY_RELEASED;
-    HAL::KeyState state = gpio_get_level(HOME_BUTTON) ? HAL::KEY_RELEASED : HAL::KEY_PRESSED;
-    if (oldState != state) {
-        oldState = state;
+HAL::KeyAction EspKeyBoard::read(uint32_t *keyCode) const {
+    static HAL::KeyAction oldAction = HAL::ACTION_UP;
+    HAL::KeyAction action = gpio_get_level(HOME_BUTTON) ? HAL::ACTION_UP : HAL::ACTION_DOWN;
+    if (oldAction != action) {
+        oldAction = action;
         *keyCode = HAL::KEYCODE_HOME;
-        return state;
+        return action;
     }
-    return HAL::KEY_NONE;
+    return HAL::ACTION_NONE;
 }

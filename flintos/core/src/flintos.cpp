@@ -409,7 +409,7 @@ void FlintOS::setForeground(FProcess *process) {
 }
 
 bool FlintOS::postEvent(const FEvent *event) {
-    if (event->type == KEY_EVENT && event->data[0] == HAL::KEY_RELEASED && event->data[1] == HAL::KEYCODE_HOME) {
+    if (event->type == KEY_EVENT && event->data[0] == HAL::ACTION_UP && event->data[1] == HAL::KEYCODE_HOME) {
         fosMutex.lock();
         if (homeApp != NULL && homeApp != currentForeground && homeApp != allowForeground)
             setForeground(homeApp);

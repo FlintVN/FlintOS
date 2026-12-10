@@ -7,7 +7,7 @@
 class EspKeyBoard : public HAL::KeyBoard {
 public:
     void init(void) const;
-    HAL::KeyState read(uint32_t *keyCode) const;
+    HAL::KeyAction read(uint32_t *keyCode) const;
 };
 
 #endif /* __FLINTOS_HAL_KEY_BOARD_ESP_H */
