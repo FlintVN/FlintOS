@@ -12,6 +12,7 @@ public abstract class View {
 
     protected View parent;
 
+    boolean focused;
     protected boolean visible = true;
 
     protected int width;
@@ -83,12 +84,43 @@ public abstract class View {
         return false;
     }
 
+    protected boolean isFocusable() {
+        return false;
+    }
+
     protected void onKeyEvent(KeyEvent event) {
 
     }
 
     protected void onTouchEvent(MotionEvent event) {
 
+    }
+
+    protected void onFocusChanged(boolean focused) {
+
+    }
+
+    public final boolean isFocused() {
+        return focused;
+    }
+
+    public final boolean requestFocus() {
+        if (!isFocusable()) return false;
+        View top = getTopParent();
+        if (!(top instanceof FlintUI ui)) return false;
+            ui.setFocusView(this);
+        return true;
+    }
+
+    public final void clearFocus() {
+        if (!focused) return;
+        View top = getTopParent();
+        if (top instanceof FlintUI ui)
+            ui.setFocusView(null);
+        else {
+            focused = false;
+            onFocusChanged(false);
+        }
     }
 
     protected void onLongClickEvent() {

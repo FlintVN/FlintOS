@@ -33,6 +33,7 @@ public abstract class FlintUI extends View {
     private int invX, invY, invW, invH;
 
     private View actView;
+    private View focusView;
 
     private KeyEvent keyEvent = new KeyEvent();
     private MotionEvent motionEvent = new MotionEvent();
@@ -141,14 +142,24 @@ public abstract class FlintUI extends View {
                 keyEvent.action = event.getData(0);
                 keyEvent.keyCode = event.getData(1);
                 keyEvent.capsLock = event.getData(2) != 0;
-                onKeyEvent(keyEvent);
+                View v = focusView;
+                if (v != null && !isAttached(v)) {
+                    setFocusView(null);
+                    v = null;
+                }
+                if (v != null)
+                    v.onKeyEvent(keyEvent);
+                else
+                    onKeyEvent(keyEvent);
                 return;
             }
             case EventTypes.TOUCH_EVENT: {
                 int action = event.getData(0);
                 if (action == MotionEvent.ACTION_DOWN) {
-                    actView = hitTest(event.getData(1), event.getData(2));
+                    View v = hitTest(event.getData(1), event.getData(2));
+                    actView = v;
                     pressStartTime = (int)System.currentTimeMillis();
+                    setFocusView((v != null && v.isFocusable()) ? v : null);
                 }
                 if (actView != null) {
                     motionEvent.action = action;
@@ -240,7 +251,35 @@ public abstract class FlintUI extends View {
         if (content != null)
             content.parent = null;
         content = v;
+        if (focusView != null && !isAttached(focusView))
+            setFocusView(null);
         invalidateLayout();
+    }
+
+    public View getFocusView() {
+        return focusView;
+    }
+
+    final void setFocusView(View v) {
+        View old = focusView;
+        if (old == v) return;
+        focusView = v;
+        if (old != null) {
+            old.focused = false;
+            old.onFocusChanged(false);
+        }
+        if (v != null) {
+            v.focused = true;
+            v.onFocusChanged(true);
+        }
+    }
+
+    private boolean isAttached(View v) {
+        while (v != null) {
+            if (v == this) return true;
+            v = v.parent;
+        }
+        return false;
     }
 
     public void doubleBuffer(boolean enabled) {
