@@ -20,8 +20,6 @@ public abstract class FlintUI extends View {
     private static final int LONG_PRESS_TIMEOUT = 500;
     private static volatile ZipFile zip;
 
-    private static FlintUI currentUI;
-
     private Thread mThread;
 
     private View content;
@@ -33,7 +31,7 @@ public abstract class FlintUI extends View {
     private int invX, invY, invW, invH;
 
     private View actView;
-    private View focusView;
+    View focusView;
 
     private KeyEvent keyEvent = new KeyEvent();
     private MotionEvent motionEvent = new MotionEvent();
@@ -56,6 +54,7 @@ public abstract class FlintUI extends View {
         invH = h;
         invLayout = true;
         background = Theme.getProperty("backgroundColor");
+        currentUI = this;
     }
 
     private void checkThread() {
@@ -143,7 +142,7 @@ public abstract class FlintUI extends View {
                 keyEvent.keyCode = event.getData(1);
                 keyEvent.capsLock = event.getData(2) != 0;
                 View v = focusView;
-                if (v != null && !isAttached(v)) {
+                if (v != null && v.currentUI != this) {
                     setFocusView(null);
                     v = null;
                 }
@@ -247,11 +246,14 @@ public abstract class FlintUI extends View {
             if (v.parent != null)
                 throw new IllegalStateException("The specified child already has a parent");
             v.parent = this;
+            v.setCurrentUI(this);
         }
-        if (content != null)
+        if (content != null) {
             content.parent = null;
+            content.setCurrentUI(null);
+        }
         content = v;
-        if (focusView != null && !isAttached(focusView))
+        if (focusView != null && focusView.currentUI != this)
             setFocusView(null);
         invalidateLayout();
     }
@@ -264,22 +266,10 @@ public abstract class FlintUI extends View {
         View old = focusView;
         if (old == v) return;
         focusView = v;
-        if (old != null) {
-            old.focused = false;
+        if (old != null)
             old.onFocusChanged(false);
-        }
-        if (v != null) {
-            v.focused = true;
+        if (v != null)
             v.onFocusChanged(true);
-        }
-    }
-
-    private boolean isAttached(View v) {
-        while (v != null) {
-            if (v == this) return true;
-            v = v.parent;
-        }
-        return false;
     }
 
     public void doubleBuffer(boolean enabled) {
@@ -289,7 +279,6 @@ public abstract class FlintUI extends View {
     }
 
     public void show() {
-        currentUI = this;
         NativeEvent event = new NativeEvent();
         initGraphics();
         onStart();

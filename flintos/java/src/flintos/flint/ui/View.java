@@ -10,9 +10,9 @@ public abstract class View {
 
     private static final int SCROLL_LIMIT = 10;
 
-    protected View parent;
+    FlintUI currentUI;
+    View parent;
 
-    boolean focused;
     protected boolean visible = true;
 
     protected int width;
@@ -50,24 +50,15 @@ public abstract class View {
     }
 
     public void invalidateLayout() {
-        View p = getTopParent();
+        View p = currentUI;
         if (p != null)
             p.invalidateLayout();
     }
 
     protected void invalidate(int x, int y, int w, int h, boolean layoutImpact) {
-        View p = getTopParent();
+        View p = currentUI;
         if (p != null)
             p.invalidate(x, y, w, h, layoutImpact);
-    }
-
-    private View getTopParent() {
-        if (parent == null)
-            return null;
-        View top = parent;
-        while (top.parent != null)
-            top = top.parent;
-        return top;
     }
 
     protected abstract void onDraw(Graphics g);
@@ -101,26 +92,24 @@ public abstract class View {
     }
 
     public final boolean isFocused() {
-        return focused;
+        FlintUI ui = currentUI;
+        return (ui != null && ui.focusView == this);
     }
 
     public final boolean requestFocus() {
         if (!isFocusable()) return false;
-        View top = getTopParent();
-        if (!(top instanceof FlintUI ui)) return false;
-            ui.setFocusView(this);
+        FlintUI ui = currentUI;
+        if (ui == null) return false;
+        ui.setFocusView(this);
         return true;
     }
 
     public final void clearFocus() {
-        if (!focused) return;
-        View top = getTopParent();
-        if (top instanceof FlintUI ui)
+        if (!isFocused())
+            return;
+        FlintUI ui = currentUI;
+        if (ui != null)
             ui.setFocusView(null);
-        else {
-            focused = false;
-            onFocusChanged(false);
-        }
     }
 
     protected void onLongClickEvent() {
@@ -224,6 +213,14 @@ public abstract class View {
             case View.WRAP_CONTENT -> 0;
             default -> height;
         };
+    }
+
+    public FlintUI getCurrentUI() {
+        return currentUI;
+    }
+
+    void setCurrentUI(FlintUI ui) {
+        currentUI = ui;
     }
 
     public View getParent() {

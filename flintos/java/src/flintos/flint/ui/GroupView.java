@@ -23,6 +23,13 @@ public class GroupView extends PanelView {
         return null;
     }
 
+    @Override
+    void setCurrentUI(FlintUI ui) {
+        currentUI = ui;
+        for (int i = 0; i < childrenCount; i++)
+            children[i].setCurrentUI(ui);
+    }
+
     public int getChildCount() {
         return childrenCount;
     }
@@ -38,6 +45,7 @@ public class GroupView extends PanelView {
             throw new IllegalStateException("The specified child already has a parent");
         ensureCapacityInternal(childrenCount + 1);
         v.parent = this;
+        v.setCurrentUI(this.currentUI);
         children[childrenCount] = v;
         childrenCount++;
 
@@ -61,6 +69,7 @@ public class GroupView extends PanelView {
             throw new IndexOutOfBoundsException("Index: " + index);
         childrenCount--;
         children[index].parent = null;
+        children[index].setCurrentUI(null);
         if (index < childrenCount)
             System.arraycopy(children, index + 1, children, index, childrenCount - index);
         else
@@ -74,13 +83,16 @@ public class GroupView extends PanelView {
 
     public void removeAllView() {
         if (children.length > MIN_CAPACITY * 4) {
-            for (int i = 0; i < childrenCount; i++)
+            for (int i = 0; i < childrenCount; i++) {
                 children[i].parent = null;
+                children[i].setCurrentUI(null);
+            }
             children = new View[MIN_CAPACITY];
         }
         else {
             for (int i = 0; i < childrenCount; i++) {
                 children[i].parent = null;
+                children[i].setCurrentUI(null);
                 children[i] = null;
             }
         }

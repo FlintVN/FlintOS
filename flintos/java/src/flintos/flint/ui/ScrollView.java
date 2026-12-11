@@ -331,6 +331,13 @@ public class ScrollView extends PanelView {
             scrolling = true;
     }
 
+    @Override
+    void setCurrentUI(FlintUI ui) {
+        currentUI = ui;
+        if (content != null)
+            content.setCurrentUI(ui);
+    }
+
     public View getContent() {
         return content;
     }
@@ -340,9 +347,12 @@ public class ScrollView extends PanelView {
             if (v.parent != null)
                 throw new IllegalStateException("The specified child already has a parent");
             v.parent = this;
+            v.setCurrentUI(this.currentUI);
         }
-        if (content != null)
+        if (content != null) {
             content.parent = null;
+            content.setCurrentUI(null);
+        }
         content = v;
         invalidateLayout();
     }
