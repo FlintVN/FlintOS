@@ -36,6 +36,10 @@ public abstract class FlintUI extends View {
     private KeyEvent keyEvent = new KeyEvent();
     private MotionEvent motionEvent = new MotionEvent();
 
+    private int frameCallbackCount = 0;
+    private FrameCallback[] frameCbs;
+    private FrameCallback[] frameCbs1;
+    private FrameCallback[] frameCbs2;
     private TaskQueue taskQueue = new TaskQueue();
 
     private int pressStartTime;
@@ -308,6 +312,19 @@ public abstract class FlintUI extends View {
     private void draw() {
         int w = invW;
         int h = invH;
+
+        int frameCbsCount = frameCallbackCount;
+        if (frameCbsCount > 0) {
+            frameCallbackCount = 0;
+            FrameCallback[] frameCbs = this.frameCbs;
+            this.frameCbs = (frameCbs != frameCbs1) ? frameCbs1 : frameCbs2;
+            int frameTimeMillis = (int)System.currentTimeMillis();
+            for (int i = 0; i < frameCbsCount; i++) {
+                frameCbs[i].doFrame(frameTimeMillis);
+                frameCbs[i] = null;
+            }
+        }
+
         if (w > 0 && h > 0) {
             int x = invX;
             int y = invY;
@@ -325,6 +342,21 @@ public abstract class FlintUI extends View {
             onDraw(g);
             disp.present(x, y, w, h);
         }
+    }
+
+    public int postFrameCallback(FrameCallback frameCallback) {
+        checkThread();
+        FrameCallback[] frameCbs = this.frameCbs;
+        int frameCbsCount = frameCallbackCount;
+        if (frameCbs == null || frameCbsCount == frameCbs.length) {
+            frameCbs = new FrameCallback[frameCbsCount + 8];
+            if (frameCbsCount > 0)
+                System.arraycopy(this.frameCbs, 0, frameCbs, 0, frameCbsCount);
+            this.frameCbs = frameCbs;
+        }
+        frameCbs[frameCbsCount] = frameCallback;
+        frameCallbackCount = frameCbsCount + 1;
+        return (int)System.currentTimeMillis();
     }
 
     public final void runOnUiThread(Runnable task) {
