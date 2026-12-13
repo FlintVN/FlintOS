@@ -230,6 +230,7 @@ public class EditText extends PanelView {
             case KeyEvent.KEYCODE_NUMPAD_EQUALS -> '=';
             case KeyEvent.KEYCODE_NUMPAD_LEFT_PAREN -> '(';
             case KeyEvent.KEYCODE_NUMPAD_RIGHT_PAREN -> ')';
+            case KeyEvent.KEYCODE_YEN -> '¥';
             default -> (char)0;
         };
     }
