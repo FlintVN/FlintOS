@@ -20,8 +20,6 @@ public abstract class FlintUI extends View {
     private static final int LONG_PRESS_TIMEOUT = 500;
     private static volatile ZipFile zip;
 
-    private static FlintUI currentUI;
-
     private Thread mThread;
 
     private View content;
@@ -33,10 +31,15 @@ public abstract class FlintUI extends View {
     private int invX, invY, invW, invH;
 
     private View actView;
+    View focusView;
 
     private KeyEvent keyEvent = new KeyEvent();
     private MotionEvent motionEvent = new MotionEvent();
 
+    private int frameCallbackCount = 0;
+    private FrameCallback[] frameCbs;
+    private FrameCallback[] frameCbs1;
+    private FrameCallback[] frameCbs2;
     private TaskQueue taskQueue = new TaskQueue();
 
     private int pressStartTime;
@@ -55,6 +58,7 @@ public abstract class FlintUI extends View {
         invH = h;
         invLayout = true;
         background = Theme.getProperty("backgroundColor");
+        currentUI = this;
     }
 
     private void checkThread() {
@@ -141,14 +145,24 @@ public abstract class FlintUI extends View {
                 keyEvent.action = event.getData(0);
                 keyEvent.keyCode = event.getData(1);
                 keyEvent.capsLock = event.getData(2) != 0;
-                onKeyEvent(keyEvent);
+                View v = focusView;
+                if (v != null && v.currentUI != this) {
+                    setFocusView(null);
+                    v = null;
+                }
+                if (v != null)
+                    v.onKeyEvent(keyEvent);
+                else
+                    onKeyEvent(keyEvent);
                 return;
             }
             case EventTypes.TOUCH_EVENT: {
                 int action = event.getData(0);
                 if (action == MotionEvent.ACTION_DOWN) {
-                    actView = hitTest(event.getData(1), event.getData(2));
+                    View v = hitTest(event.getData(1), event.getData(2));
+                    actView = v;
                     pressStartTime = (int)System.currentTimeMillis();
+                    setFocusView((v != null && v.isFocusable()) ? v : null);
                 }
                 if (actView != null) {
                     motionEvent.action = action;
@@ -236,11 +250,30 @@ public abstract class FlintUI extends View {
             if (v.parent != null)
                 throw new IllegalStateException("The specified child already has a parent");
             v.parent = this;
+            v.setCurrentUI(this);
         }
-        if (content != null)
+        if (content != null) {
             content.parent = null;
+            content.setCurrentUI(null);
+        }
         content = v;
+        if (focusView != null && focusView.currentUI != this)
+            setFocusView(null);
         invalidateLayout();
+    }
+
+    public View getFocusView() {
+        return focusView;
+    }
+
+    final void setFocusView(View v) {
+        View old = focusView;
+        if (old == v) return;
+        focusView = v;
+        if (old != null)
+            old.onFocusChanged(false);
+        if (v != null)
+            v.onFocusChanged(true);
     }
 
     public void doubleBuffer(boolean enabled) {
@@ -250,7 +283,6 @@ public abstract class FlintUI extends View {
     }
 
     public void show() {
-        currentUI = this;
         NativeEvent event = new NativeEvent();
         initGraphics();
         onStart();
@@ -280,6 +312,19 @@ public abstract class FlintUI extends View {
     private void draw() {
         int w = invW;
         int h = invH;
+
+        int frameCbsCount = frameCallbackCount;
+        if (frameCbsCount > 0) {
+            frameCallbackCount = 0;
+            FrameCallback[] frameCbs = this.frameCbs;
+            this.frameCbs = (frameCbs != frameCbs1) ? frameCbs1 : frameCbs2;
+            int frameTimeMillis = (int)System.currentTimeMillis();
+            for (int i = 0; i < frameCbsCount; i++) {
+                frameCbs[i].doFrame(frameTimeMillis);
+                frameCbs[i] = null;
+            }
+        }
+
         if (w > 0 && h > 0) {
             int x = invX;
             int y = invY;
@@ -297,6 +342,21 @@ public abstract class FlintUI extends View {
             onDraw(g);
             disp.present(x, y, w, h);
         }
+    }
+
+    public int postFrameCallback(FrameCallback frameCallback) {
+        checkThread();
+        FrameCallback[] frameCbs = this.frameCbs;
+        int frameCbsCount = frameCallbackCount;
+        if (frameCbs == null || frameCbsCount == frameCbs.length) {
+            frameCbs = new FrameCallback[frameCbsCount + 8];
+            if (frameCbsCount > 0)
+                System.arraycopy(this.frameCbs, 0, frameCbs, 0, frameCbsCount);
+            this.frameCbs = frameCbs;
+        }
+        frameCbs[frameCbsCount] = frameCallback;
+        frameCallbackCount = frameCbsCount + 1;
+        return (int)System.currentTimeMillis();
     }
 
     public final void runOnUiThread(Runnable task) {

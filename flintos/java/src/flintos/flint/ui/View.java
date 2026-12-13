@@ -10,7 +10,8 @@ public abstract class View {
 
     private static final int SCROLL_LIMIT = 10;
 
-    protected View parent;
+    FlintUI currentUI;
+    View parent;
 
     protected boolean visible = true;
 
@@ -49,24 +50,15 @@ public abstract class View {
     }
 
     public void invalidateLayout() {
-        View p = getTopParent();
+        View p = currentUI;
         if (p != null)
             p.invalidateLayout();
     }
 
     protected void invalidate(int x, int y, int w, int h, boolean layoutImpact) {
-        View p = getTopParent();
+        View p = currentUI;
         if (p != null)
             p.invalidate(x, y, w, h, layoutImpact);
-    }
-
-    private View getTopParent() {
-        if (parent == null)
-            return null;
-        View top = parent;
-        while (top.parent != null)
-            top = top.parent;
-        return top;
     }
 
     protected abstract void onDraw(Graphics g);
@@ -83,12 +75,41 @@ public abstract class View {
         return false;
     }
 
+    protected boolean isFocusable() {
+        return false;
+    }
+
     protected void onKeyEvent(KeyEvent event) {
 
     }
 
     protected void onTouchEvent(MotionEvent event) {
 
+    }
+
+    protected void onFocusChanged(boolean focused) {
+
+    }
+
+    public final boolean isFocused() {
+        FlintUI ui = currentUI;
+        return (ui != null && ui.focusView == this);
+    }
+
+    public final boolean requestFocus() {
+        if (!isFocusable()) return false;
+        FlintUI ui = currentUI;
+        if (ui == null) return false;
+        ui.setFocusView(this);
+        return true;
+    }
+
+    public final void clearFocus() {
+        if (!isFocused())
+            return;
+        FlintUI ui = currentUI;
+        if (ui != null)
+            ui.setFocusView(null);
     }
 
     protected void onLongClickEvent() {
@@ -192,6 +213,14 @@ public abstract class View {
             case View.WRAP_CONTENT -> 0;
             default -> height;
         };
+    }
+
+    public FlintUI getCurrentUI() {
+        return currentUI;
+    }
+
+    void setCurrentUI(FlintUI ui) {
+        currentUI = ui;
     }
 
     public View getParent() {
