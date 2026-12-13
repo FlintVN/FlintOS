@@ -22,6 +22,8 @@ static FMutex fosMutex;
 static const FEvent foregroundEvent = {.type = FOREGROUND_EVENT, .data = {0}};
 static const FEvent backgroundEvent = {.type = BACKGROUND_EVENT, .data = {0}};
 
+static uint32_t keyLocked = 0;
+
 extern char *getNextValue(char *value, char seperator, uint32_t *len);
 
 static void flintTerminated(Flint *flint) {
@@ -409,12 +411,21 @@ void FlintOS::setForeground(FProcess *process) {
 }
 
 bool FlintOS::postEvent(const FEvent *event) {
-    if (event->type == KEY_EVENT && event->data[0] == HAL::ACTION_UP && event->data[1] == HAL::KEYCODE_HOME) {
-        fosMutex.lock();
-        if (homeApp != NULL && homeApp != currentForeground && homeApp != allowForeground)
-            setForeground(homeApp);
-        fosMutex.unlock();
-        return true;
+    if (event->type == KEY_EVENT) {
+        switch (event->data[1]) {
+            case HAL::KEYCODE_HOME:
+                if (event->data[0] == HAL::ACTION_UP) {
+                    fosMutex.lock();
+                    if (homeApp != NULL && homeApp != currentForeground && homeApp != allowForeground)
+                        setForeground(homeApp);
+                    fosMutex.unlock();
+                }
+                return true;
+            case HAL::KEYCODE_CAPS_LOCK:
+                if (event->data[0] == HAL::ACTION_DOWN)
+                    keyLocked ^= 1;
+                return true;
+        }
     }
     if (currentForeground == NULL)
         return false;
@@ -424,6 +435,12 @@ bool FlintOS::postEvent(const FEvent *event) {
         ret = currentForeground->getEventQueue()->postEvent(event);
     fosMutex.unlock();
     return ret;
+}
+
+bool FlintOS::isKeyLocked(uint32_t keyCode) {
+    if (keyCode == HAL::KEYCODE_CAPS_LOCK)
+        return (keyLocked & 0x01) != 0;
+    return false;
 }
 
 void FlintOS::lock() {

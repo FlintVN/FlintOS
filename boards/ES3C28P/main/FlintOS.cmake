@@ -87,7 +87,7 @@ set(FLINTOS_SRCS
     "../../../flintos/native/src/flintos_native_wifi.cpp"
     "../../../flintos/native/src/flintos_native_process.cpp"
     "../../../flintos/native/src/flintos_native_display.cpp"
-    "../../../flintos/native/src/flintos_native_flint_ui.cpp"
+    "../../../flintos/native/src/flintos_native_flint_os.cpp"
     "../../../flintos/native/src/flintos_native_audio_track.cpp"
     "../../../flintos/native/src/flintos_native_mp3_decoder.cpp"
     "../../../flintos/native/src/flintos_native_midi_synth.cpp"

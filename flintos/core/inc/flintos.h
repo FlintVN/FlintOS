@@ -20,6 +20,8 @@ public:
     static void setForeground(FProcess *process);
 
     static bool postEvent(const FEvent *event);
+
+    static bool isKeyLocked(uint32_t keyCode);
 private:
     FlintOS(const FlintOS &) = delete;
     void operator=(const FlintOS &) = delete;
