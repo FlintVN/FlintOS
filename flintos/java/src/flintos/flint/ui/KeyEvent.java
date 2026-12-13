@@ -312,22 +312,16 @@ public class KeyEvent {
 
     int action;
     int keyCode;
-    boolean capsLock;
 
     KeyEvent() {
 
     }
 
     public KeyEvent(int action, int keyCode) {
-        this(action, keyCode, false);
-    }
-
-    public KeyEvent(int action, int keyCode, boolean capsLock) {
         if (action != ACTION_DOWN && action != ACTION_UP)
             throw new IllegalArgumentException("Invalid key action");
         this.action = action;
         this.keyCode = keyCode;
-        this.capsLock = capsLock;
     }
 
     public int getAction() {
@@ -336,9 +330,5 @@ public class KeyEvent {
 
     public int getKeyCode() {
         return keyCode;
-    }
-
-    public boolean isCapsLockOn() {
-        return capsLock;
     }
 }

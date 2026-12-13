@@ -12,9 +12,5 @@ public class NativeEvent extends Event {
         return data[index];
     }
 
-    public static boolean postKeyEvent(int action, int keyCode) {
-        return postKeyEvent(action, keyCode, false);
-    }
-
-    public static native boolean postKeyEvent(int action, int keyCode, boolean capsLock);
+    public static native boolean postKeyEvent(int action, int keyCode);
 }

@@ -144,7 +144,6 @@ public abstract class FlintUI extends View {
             case EventTypes.KEY_EVENT: {
                 keyEvent.action = event.getData(0);
                 keyEvent.keyCode = event.getData(1);
-                keyEvent.capsLock = event.getData(2) != 0;
                 View v = focusView;
                 if (v != null && v.currentUI != this) {
                     setFocusView(null);

@@ -1,5 +1,6 @@
 package flint.ui;
 
+import flint.system.FlintOS;
 import flint.drawing.Size;
 import flint.drawing.Font;
 import flint.drawing.ClipMode;
@@ -159,7 +160,7 @@ public class EditText extends PanelView {
                 return;
         }
 
-        char c = toChar(keyCode, shiftLeft || shiftRight, event.isCapsLockOn());
+        char c = toChar(keyCode, shiftLeft || shiftRight, FlintOS.isKeyLocked(KeyEvent.KEYCODE_CAPS_LOCK));
         if (c != 0 && len < maxLength) {
             String s = text != null ? text : "";
             cursorPos++;
