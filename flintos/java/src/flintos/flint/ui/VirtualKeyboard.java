@@ -67,6 +67,7 @@ public class VirtualKeyboard extends View implements FrameCallback {
             keys[i] = new KeyBox();
         updateKeyCode();
         caps = 1;
+        background = Theme.getProperty("backgroundColor");
         font = Theme.getProperty("defaultFont");
         txt123W = font.measureWidth("123");
         txtABCW = font.measureWidth("ABC");
@@ -177,6 +178,10 @@ public class VirtualKeyboard extends View implements FrameCallback {
 
     @Override
     protected void onDraw(Graphics g) {
+        int bg = background;
+        if ((bg >>> 24) > 0)
+            g.fillRect(bg, x, y, actualWidth, actualHeight);
+
         Font f = font;
         int layout = this.layout;
         int i, kh = unitH - (KEY_MARGIN << 1);
@@ -191,14 +196,14 @@ public class VirtualKeyboard extends View implements FrameCallback {
             KeyBox k = keys[i];
             char c = keyChars[i];
             int txtX = k.x + (k.w - f.measureWidth(c)) / 2;
-            int bg = k.isPress ? KEY_PRESS_BACKGROUND : KEY_BACKGROUND;
+            bg = k.isPress ? KEY_PRESS_BACKGROUND : KEY_BACKGROUND;
             g.fillRoundRect(bg, k.x, k.y, k.w, kh, KEY_CORNER_RADIUS);
             g.drawChar(c, f, KEY_TEXT_COLOR, txtX, k.y + txtYOff);
         }
         len = keys.length;
         for (; i < len; i++) {
             KeyBox k = keys[i];
-            int bg = k.isPress ? KEY_PRESS_BACKGROUND : KEY_BACKGROUND;
+            bg = k.isPress ? KEY_PRESS_BACKGROUND : KEY_BACKGROUND;
             g.fillRoundRect(bg, k.x, k.y, k.w, kh, KEY_CORNER_RADIUS);
         }
 
