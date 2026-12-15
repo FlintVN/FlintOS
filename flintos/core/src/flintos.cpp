@@ -423,8 +423,12 @@ bool FlintOS::postEvent(const FEvent *event) {
                 return true;
             case HAL::KEYCODE_CAPS_LOCK:
                 if (event->data[0] == HAL::ACTION_DOWN)
-                    keyLocked ^= 1;
-                return true;
+                    keyLocked ^= 0x01;
+                break;
+            case HAL::KEYCODE_NUM_LOCK:
+                if (event->data[0] == HAL::ACTION_DOWN)
+                    keyLocked ^= 0x02;
+                break;
         }
     }
     if (currentForeground == NULL)
@@ -438,9 +442,11 @@ bool FlintOS::postEvent(const FEvent *event) {
 }
 
 bool FlintOS::isKeyLocked(uint32_t keyCode) {
-    if (keyCode == HAL::KEYCODE_CAPS_LOCK)
-        return (keyLocked & 0x01) != 0;
-    return false;
+    switch (keyCode) {
+        case HAL::KEYCODE_CAPS_LOCK: return (keyLocked & 0x01) != 0;
+        case HAL::KEYCODE_NUM_LOCK: return (keyLocked & 0x02) != 0;
+        default: return false;
+    }
 }
 
 void FlintOS::lock() {
