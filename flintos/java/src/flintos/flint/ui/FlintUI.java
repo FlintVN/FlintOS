@@ -11,6 +11,7 @@ import flint.media.Display;
 import flint.drawing.Font;
 import flint.drawing.Image;
 import flint.drawing.Graphics;
+import flint.system.FlintOS;
 import flint.system.EventTypes;
 import flint.system.NativeEvent;
 import flint.system.NativeEventReceiver;
@@ -403,7 +404,7 @@ public abstract class FlintUI extends View {
     }
 
     public void showKeyboard() {
-        if (keyboard == null) {
+        if (keyboard == null && !FlintOS.hasHardwareKeyboard()) {
             keyboardY = height - 1;
             keyboardShowStartTime = (int)System.currentTimeMillis();
             keyboard = new VirtualKeyboard();
