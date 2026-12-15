@@ -18,10 +18,12 @@ import flint.system.NativeEventReceiver;
 public abstract class FlintUI extends View {
     private static final String RES_PREFIX = "flint-app://";
     private static final int LONG_PRESS_TIMEOUT = 500;
+    private static final int KEYBOARD_ANIMATION_DURATION = 150;
     private static volatile ZipFile zip;
 
     private Thread mThread;
 
+    private int contentY;
     private View content;
 
     private boolean doubleBuffer = true;
@@ -32,6 +34,9 @@ public abstract class FlintUI extends View {
 
     private View actView;
     View focusView;
+    private int keyboardY;
+    private int keyboardShowStartTime;
+    private VirtualKeyboard keyboard;
 
     private KeyEvent keyEvent = new KeyEvent();
     private MotionEvent motionEvent = new MotionEvent();
@@ -52,8 +57,6 @@ public abstract class FlintUI extends View {
         mThread = Thread.currentThread();
         width = w;
         height = h;
-        invX = 0;
-        invY = 0;
         invW = w;
         invH = h;
         invLayout = true;
@@ -157,16 +160,20 @@ public abstract class FlintUI extends View {
             }
             case EventTypes.TOUCH_EVENT: {
                 int action = event.getData(0);
+                int x = event.getData(1);
+                int y = event.getData(2);
                 if (action == MotionEvent.ACTION_DOWN) {
-                    View v = hitTest(event.getData(1), event.getData(2));
+                    VirtualKeyboard kb = keyboard;
+                    View v = (kb != null && kb.containsPoint(x, y)) ? kb : hitTest(x, y);
                     actView = v;
                     pressStartTime = (int)System.currentTimeMillis();
-                    setFocusView((v != null && v.isFocusable()) ? v : null);
+                    if (v == null || v != kb)
+                        setFocusView((v != null && v.isFocusable()) ? v : null);
                 }
                 if (actView != null) {
                     motionEvent.action = action;
-                    motionEvent.x = event.getData(1);
-                    motionEvent.y = event.getData(2);
+                    motionEvent.x = x;
+                    motionEvent.y = y;
                     actView.dispatchTouchEvent(motionEvent);
                 }
                 if (action == MotionEvent.ACTION_UP)
@@ -232,12 +239,6 @@ public abstract class FlintUI extends View {
         View v = content;
         if (v != null)
             v.updateActualHeight(availableH - v.marginTop - v.marginBottom);
-    }
-
-    private void updateLayout() {
-        updateActualWidth(width);
-        updateActualHeight(height);
-        updateLocation(0, 0);
     }
 
     public View getContent() {
@@ -325,20 +326,63 @@ public abstract class FlintUI extends View {
         }
 
         if (w > 0 && h > 0) {
+            VirtualKeyboard kb = keyboard;
             int x = invX;
             int y = invY;
             invW = 0;
             invH = 0;
             if (invLayout) {
                 invLayout = false;
-                updateLayout();
+                updateActualWidth(width);
+                updateActualHeight(height);
+                updateLocation(0, contentY);
+                if (kb != null) {
+                    kb.updateActualWidth(width);
+                    kb.updateActualHeight(height);
+                    kb.updateLocation(0, keyboardY);
+                }
             }
 
             disp = (doubleBuffer && disp == disp1) ? disp2 : disp1;
             Graphics g = disp.createGraphics();
             g.setClip(x, y, w, h);
             g.clear(background, x, y, w, h);
-            onDraw(g);
+
+            if (kb != null) {
+                int now = (int)System.currentTimeMillis();
+                int time = now - keyboardShowStartTime;
+                if (time < KEYBOARD_ANIMATION_DURATION) {
+                    keyboardY = height - kb.actualHeight * time / KEYBOARD_ANIMATION_DURATION;
+                    View fv = this.focusView;
+                    if (fv != null) {
+                        int fvBottom = (fv.y - contentY) + fv.actualHeight + fv.marginBottom;
+                        if (fv.marginBottom > 0) fvBottom += fv.marginBottom;
+                        contentY = (fvBottom > keyboardY) ? (keyboardY - fvBottom) : 0;
+                    }
+                    else
+                        contentY = 0;
+                    invalidateLayout();
+                }
+                else {
+                    keyboardY = height - kb.actualHeight;
+                    keyboardShowStartTime = now - KEYBOARD_ANIMATION_DURATION;
+                    if (keyboardY != kb.y) {
+                        View fv = this.focusView;
+                        if (fv != null) {
+                            int fvBottom = (fv.y - contentY) + fv.actualHeight;
+                            if (fv.marginBottom > 0) fvBottom += fv.marginBottom;
+                            contentY = (fvBottom > keyboardY) ? (keyboardY - fvBottom) : 0;
+                        }
+                        else
+                            contentY = 0;
+                        invalidateLayout();
+                    }
+                }
+                onDraw(g);
+                kb.onDraw(g);
+            }
+            else
+                onDraw(g);
             disp.present(x, y, w, h);
         }
     }
@@ -356,6 +400,25 @@ public abstract class FlintUI extends View {
         frameCbs[frameCbsCount] = frameCallback;
         frameCallbackCount = frameCbsCount + 1;
         return (int)System.currentTimeMillis();
+    }
+
+    public void showKeyboard() {
+        if (keyboard == null) {
+            keyboardY = height - 1;
+            keyboardShowStartTime = (int)System.currentTimeMillis();
+            keyboard = new VirtualKeyboard();
+            keyboard.setCurrentUI(this);
+            invalidateLayout();
+        }
+    }
+
+    public void hideKeyboard() {
+        if (keyboard != null) {
+            keyboard.setCurrentUI(null);
+            keyboard = null;
+            contentY = 0;
+            invalidateLayout();
+        }
     }
 
     public final void runOnUiThread(Runnable task) {

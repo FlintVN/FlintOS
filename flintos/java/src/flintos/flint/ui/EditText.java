@@ -115,6 +115,13 @@ public class EditText extends PanelView {
     @Override
     protected void onFocusChanged(boolean focused) {
         shiftLeft = shiftRight = false;
+        FlintUI ui = currentUI;
+        if (ui != null) {
+            if (focused)
+                ui.showKeyboard();
+            else
+                ui.hideKeyboard();
+        }
         invalidateVisual();
     }
 
