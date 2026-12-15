@@ -7,6 +7,10 @@ jbool NativeFlintOS_IsKeyLocked(FNIEnv *env, jint keyCode) {
     return FlintOS::isKeyLocked(keyCode);
 }
 
+jbool NativeFlintOS_HasHardwareKeyboard(FNIEnv *env) {
+    return false;
+}
+
 jint NativeFlintOS_GetArchDataModel(FNIEnv *env) {
     (void)env;
     return sizeof(uintptr_t) * 8;
