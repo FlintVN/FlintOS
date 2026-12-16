@@ -25,7 +25,7 @@ public class GroupView extends PanelView {
 
     @Override
     void setCurrentUI(FlintUI ui) {
-        currentUI = ui;
+        topView = ui;
         for (int i = 0; i < childrenCount; i++)
             children[i].setCurrentUI(ui);
     }
@@ -45,7 +45,7 @@ public class GroupView extends PanelView {
             throw new IllegalStateException("The specified child already has a parent");
         ensureCapacityInternal(childrenCount + 1);
         v.parent = this;
-        v.setCurrentUI(this.currentUI);
+        v.setCurrentUI(this.topView);
         children[childrenCount] = v;
         childrenCount++;
 

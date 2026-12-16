@@ -62,7 +62,7 @@ public abstract class FlintUI extends View {
         invH = h;
         invLayout = true;
         background = Theme.getProperty("backgroundColor");
-        currentUI = this;
+        topView = this;
     }
 
     private void checkThread() {
@@ -149,7 +149,7 @@ public abstract class FlintUI extends View {
                 keyEvent.action = event.getData(0);
                 keyEvent.keyCode = event.getData(1);
                 View v = focusView;
-                if (v != null && v.currentUI != this) {
+                if (v != null && v.topView != this) {
                     setFocusView(null);
                     v = null;
                 }
@@ -258,7 +258,7 @@ public abstract class FlintUI extends View {
             content.setCurrentUI(null);
         }
         content = v;
-        if (focusView != null && focusView.currentUI != this)
+        if (focusView != null && focusView.topView != this)
             setFocusView(null);
         invalidateLayout();
     }

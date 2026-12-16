@@ -162,7 +162,7 @@ public class VirtualKeyboard extends View implements FrameCallback {
 
     @Override
     public void doFrame(int frameTimeMillis) {
-        FlintUI ui = currentUI;
+        FlintUI ui = topView;
         if (ui != null && keys[27].isPress) {
             int time = frameTimeMillis - startTime;
             if (time > delDelay) {
@@ -279,7 +279,7 @@ public class VirtualKeyboard extends View implements FrameCallback {
                         if (k.keyCode == KeyEvent.KEYCODE_DEL) {
                             delDelay = DEL_DELAY_1;
                             deleted = false;
-                            startTime = currentUI.postFrameCallback(this);
+                            startTime = topView.postFrameCallback(this);
                         }
                         invalidate(k.x, k.y, k.w, unitH - (KEY_MARGIN << 1), false);
                     }
