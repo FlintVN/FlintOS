@@ -398,6 +398,10 @@ public abstract class FlintUI extends View {
             cb = new FrameCallback[cbCount + 8];
             if (cbCount > 0)
                 System.arraycopy(frameCbs, 0, cb, 0, cbCount);
+            if (frameCbs == frameCbs1)
+                frameCbs1 = cb;
+            else
+                frameCbs2 = cb;
             frameCbs = cb;
         }
         cb[cbCount] = frameCallback;
