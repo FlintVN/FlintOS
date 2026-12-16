@@ -6,7 +6,8 @@ import flint.drawing.Font;
 import flint.drawing.ClipMode;
 import flint.drawing.Graphics;
 
-public class EditText extends PanelView {
+public class EditText extends PanelView implements FrameCallback {
+    private static final int CURSOR_DELAY = 400;
     private static final String SHIFT_DIGITS = ")!@#$%^&*(";
 
     private String text;
@@ -19,6 +20,8 @@ public class EditText extends PanelView {
 
     private int cursorX;
     private int cursorPos;
+    private int cursorStatus;
+    private int cursorStartTime;
     private int scrollX;
     private boolean shiftLeft, shiftRight;
 
@@ -55,6 +58,21 @@ public class EditText extends PanelView {
     }
 
     @Override
+    public void doFrame(int frameTimeMillis) {
+        FlintUI ui = currentUI;
+        if (ui != null && isFocused()) {
+            if ((frameTimeMillis - cursorStartTime) >= CURSOR_DELAY) {
+                cursorStatus = (cursorStatus != 1) ? 1 : 2;
+                cursorStartTime = frameTimeMillis;
+                invalidateVisual();
+            }
+            ui.postFrameCallback(this);
+        }
+        else
+            cursorStatus = 0;
+    }
+
+    @Override
     protected void onDraw(Graphics g) {
         super.onDraw(g);
 
@@ -86,7 +104,7 @@ public class EditText extends PanelView {
         if (text != null)
             g.drawString(text, font, textColor, x, y);
 
-        if (focused) {
+        if (focused && cursorStatus == 1) {
             int cx = x + cursorX;
             g.drawLine(textColor, cx, y - 2, cx, y + lineHeight + 2);
         }
@@ -115,6 +133,18 @@ public class EditText extends PanelView {
     @Override
     protected void onFocusChanged(boolean focused) {
         shiftLeft = shiftRight = false;
+        FlintUI ui = currentUI;
+        if (ui != null) {
+            if (focused) {
+                ui.showKeyboard();
+                if (cursorStatus == 0)
+                    ui.postFrameCallback(this);
+                cursorStatus = 1;
+                cursorStartTime = (int)System.currentTimeMillis();
+            }
+            else
+                ui.hideKeyboard();
+        }
         invalidateVisual();
     }
 
@@ -131,6 +161,14 @@ public class EditText extends PanelView {
                 return;
         }
         if (!down) return;
+
+        if (cursorStatus > 0) {
+            if (cursorStatus != 1) {
+                cursorStatus = 1;
+                invalidateVisual();
+            }
+            cursorStartTime = (int)System.currentTimeMillis() + CURSOR_DELAY / 2;
+        }
 
         int len = text != null ? text.length() : 0;
         switch (keyCode) {
@@ -230,6 +268,7 @@ public class EditText extends PanelView {
             case KeyEvent.KEYCODE_NUMPAD_EQUALS -> '=';
             case KeyEvent.KEYCODE_NUMPAD_LEFT_PAREN -> '(';
             case KeyEvent.KEYCODE_NUMPAD_RIGHT_PAREN -> ')';
+            case KeyEvent.KEYCODE_YEN -> '¥';
             default -> (char)0;
         };
     }

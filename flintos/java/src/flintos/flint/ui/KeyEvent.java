@@ -1,5 +1,7 @@
 package flint.ui;
 
+import flint.system.FlintOS;
+
 public class KeyEvent {
     public static final int ACTION_DOWN = 1;
     public static final int ACTION_UP = 2;
@@ -330,5 +332,13 @@ public class KeyEvent {
 
     public int getKeyCode() {
         return keyCode;
+    }
+
+    public static boolean isCapsLockOn() {
+        return FlintOS.isKeyLocked(KEYCODE_CAPS_LOCK);
+    }
+
+    public static boolean isNumLockOn() {
+        return FlintOS.isKeyLocked(KEYCODE_NUM_LOCK);
     }
 }
