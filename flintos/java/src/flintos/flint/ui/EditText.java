@@ -59,7 +59,7 @@ public class EditText extends PanelView implements FrameCallback {
 
     @Override
     public void doFrame(int frameTimeMillis) {
-        FlintUI ui = currentUI;
+        FlintUI ui = topView;
         if (ui != null && isFocused()) {
             if ((frameTimeMillis - cursorStartTime) >= CURSOR_DELAY) {
                 cursorStatus = (cursorStatus != 1) ? 1 : 2;
@@ -133,7 +133,7 @@ public class EditText extends PanelView implements FrameCallback {
     @Override
     protected void onFocusChanged(boolean focused) {
         shiftLeft = shiftRight = false;
-        FlintUI ui = currentUI;
+        FlintUI ui = topView;
         if (ui != null) {
             if (focused) {
                 ui.showKeyboard();

@@ -10,7 +10,7 @@ public abstract class View {
 
     private static final int SCROLL_LIMIT = 10;
 
-    FlintUI currentUI;
+    FlintUI topView;
     View parent;
 
     protected boolean visible = true;
@@ -50,13 +50,13 @@ public abstract class View {
     }
 
     public void invalidateLayout() {
-        View p = currentUI;
+        View p = topView;
         if (p != null)
             p.invalidateLayout();
     }
 
     protected void invalidate(int x, int y, int w, int h, boolean layoutImpact) {
-        View p = currentUI;
+        View p = topView;
         if (p != null)
             p.invalidate(x, y, w, h, layoutImpact);
     }
@@ -92,13 +92,13 @@ public abstract class View {
     }
 
     public final boolean isFocused() {
-        FlintUI ui = currentUI;
+        FlintUI ui = topView;
         return (ui != null && ui.focusView == this);
     }
 
     public final boolean requestFocus() {
         if (!isFocusable()) return false;
-        FlintUI ui = currentUI;
+        FlintUI ui = topView;
         if (ui == null) return false;
         ui.setFocusView(this);
         return true;
@@ -107,7 +107,7 @@ public abstract class View {
     public final void clearFocus() {
         if (!isFocused())
             return;
-        FlintUI ui = currentUI;
+        FlintUI ui = topView;
         if (ui != null)
             ui.setFocusView(null);
     }
@@ -216,11 +216,11 @@ public abstract class View {
     }
 
     public FlintUI getCurrentUI() {
-        return currentUI;
+        return topView;
     }
 
     void setCurrentUI(FlintUI ui) {
-        currentUI = ui;
+        topView = ui;
     }
 
     public View getParent() {

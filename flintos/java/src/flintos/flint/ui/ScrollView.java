@@ -333,7 +333,7 @@ public class ScrollView extends PanelView {
 
     @Override
     void setCurrentUI(FlintUI ui) {
-        currentUI = ui;
+        topView = ui;
         if (content != null)
             content.setCurrentUI(ui);
     }
@@ -347,7 +347,7 @@ public class ScrollView extends PanelView {
             if (v.parent != null)
                 throw new IllegalStateException("The specified child already has a parent");
             v.parent = this;
-            v.setCurrentUI(this.currentUI);
+            v.setCurrentUI(this.topView);
         }
         if (content != null) {
             content.parent = null;
