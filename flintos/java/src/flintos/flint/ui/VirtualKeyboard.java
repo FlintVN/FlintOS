@@ -309,11 +309,8 @@ public class VirtualKeyboard extends View implements FrameCallback {
                     }
                     else {
                         if (keyCode > 0 && (keyCode != KeyEvent.KEYCODE_DEL || !deleted)) {
-                            if ((caps > 0) != FlintOS.isKeyLocked(KeyEvent.KEYCODE_CAPS_LOCK)) {
-                                NativeEvent.postKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_CAPS_LOCK);
-                                NativeEvent.postKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CAPS_LOCK);
-                            }
-                            if (k.shift) {
+                            boolean needShift = k.shift || (keyCode >= KeyEvent.KEYCODE_A && keyCode <= KeyEvent.KEYCODE_Z && ((caps > 0) != FlintOS.isKeyLocked(KeyEvent.KEYCODE_CAPS_LOCK)));
+                            if (needShift) {
                                 NativeEvent.postKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT);
                                 NativeEvent.postKeyEvent(KeyEvent.ACTION_DOWN, keyCode);
                                 NativeEvent.postKeyEvent(KeyEvent.ACTION_UP, keyCode);
