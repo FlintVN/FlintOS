@@ -22,16 +22,30 @@ public abstract class FlintUI extends View {
     private static final int KEYBOARD_ANIMATION_DURATION = 150;
     private static volatile ZipFile zip;
 
-    private Thread mThread;
+    private static Thread mThread = Thread.currentThread();
+    private static FlintUI currentUI;
+
+    private static boolean doubleBuffer = true;
+    private static Display disp, disp1, disp2;
+
+    private static boolean invLayout;
+    private static int invX, invY, invW, invH;
+
+    private static KeyEvent keyEvent = new KeyEvent();
+    private static MotionEvent motionEvent = new MotionEvent();
+
+    private static int frameCallbackCount = 0;
+    private static FrameCallback[] frameCbs;
+    private static FrameCallback[] frameCbs1;
+    private static FrameCallback[] frameCbs2;
+    private static TaskQueue taskQueue = new TaskQueue();
+
+    private static int pressStartTime;
+
+    private FlintUI previous;
 
     private int contentY;
     private View content;
-
-    private boolean doubleBuffer = true;
-    private Display disp, disp1, disp2;
-
-    private boolean invLayout;
-    private int invX, invY, invW, invH;
 
     private View actView;
     View focusView;
@@ -39,28 +53,13 @@ public abstract class FlintUI extends View {
     private int keyboardShowStartTime;
     private VirtualKeyboard keyboard;
 
-    private KeyEvent keyEvent = new KeyEvent();
-    private MotionEvent motionEvent = new MotionEvent();
-
-    private int frameCallbackCount = 0;
-    private FrameCallback[] frameCbs;
-    private FrameCallback[] frameCbs1;
-    private FrameCallback[] frameCbs2;
-    private TaskQueue taskQueue = new TaskQueue();
-
-    private int pressStartTime;
-
     protected FlintUI() {
         this(Display.getPrimaryWidth(), Display.getPrimaryHeight());
     }
 
     protected FlintUI(int w, int h) {
-        mThread = Thread.currentThread();
         width = w;
         height = h;
-        invW = w;
-        invH = h;
-        invLayout = true;
         background = Theme.getProperty("backgroundColor");
         topView = this;
     }
@@ -73,6 +72,9 @@ public abstract class FlintUI extends View {
     @Override
     protected final void invalidate(int x, int y, int w, int h, boolean layout) {
         checkThread();
+        if (this != currentUI)
+            return;
+
         int x2 = x + w;
         int y2 = y + h;
         if (x2 > width) x2 = width;
@@ -103,6 +105,9 @@ public abstract class FlintUI extends View {
     @Override
     public final void invalidateLayout() {
         checkThread();
+        if (this != currentUI)
+            return;
+
         invX = 0;
         invY = 0;
         invW = width;
@@ -277,51 +282,48 @@ public abstract class FlintUI extends View {
             v.onFocusChanged(true);
     }
 
-    public void doubleBuffer(boolean enabled) {
-        if (disp1 != null)
-            throw new IllegalStateException("Changes can only be made before it is shown");
-        this.doubleBuffer = enabled;
-    }
-
     public void show() {
-        NativeEvent event = new NativeEvent();
-        initGraphics();
-        onStart();
-        while (true) {
-            try {
-                if (NativeEventReceiver.waitEvent(event))
-                    processEvent(event);
-                View v = actView;
-                if (v != null && v.isPressing) {
-                    if (((int)System.currentTimeMillis() - pressStartTime) >= LONG_PRESS_TIMEOUT)
-                        v.onLongClickEvent();
-                }
-                taskQueue.runAll();
-            }
-            catch (InterruptedException e) {
-
-            }
+        checkThread();
+        if (disp1 == null)
+            throw new IllegalStateException("The message loop has not been initialized. FlintUI.run must be called before FlintUI.show");
+        if (this == currentUI || this.previous != null)
+            return;
+        this.previous = currentUI;
+        FlintUI prev = currentUI;
+        if (prev != null && prev.actView != null) {
+            prev.actView.isPressing = false;
+            prev.actView = null;
         }
+        currentUI = this;
+        invalidateLayout();
+        this.onStart();
     }
 
-    private void initGraphics() {
-        disp1 = new Display(width, height);
-        if (doubleBuffer)
-            disp2 = new Display(width, height);
+    public void close() {
+        checkThread();
+        if (this != currentUI)
+            return;
+        FlintUI prev = this.previous;
+        currentUI = prev;
+        this.previous = null;
+        if (prev != null)
+            prev.invalidateLayout();
     }
 
     private void draw() {
-        int frameCbsCount = frameCallbackCount;
-        if (frameCbsCount > 0) {
+        int cbCount = frameCallbackCount;
+        if (cbCount > 0) {
             frameCallbackCount = 0;
-            FrameCallback[] frameCbs = this.frameCbs;
-            this.frameCbs = (frameCbs != frameCbs1) ? frameCbs1 : frameCbs2;
+            FrameCallback[] cb = frameCbs;
+            frameCbs = (cb != frameCbs1) ? frameCbs1 : frameCbs2;
             int frameTimeMillis = (int)System.currentTimeMillis();
-            for (int i = 0; i < frameCbsCount; i++) {
-                frameCbs[i].doFrame(frameTimeMillis);
-                frameCbs[i] = null;
+            for (int i = 0; i < cbCount; i++) {
+                cb[i].doFrame(frameTimeMillis);
+                cb[i] = null;
             }
         }
+        if (currentUI != this)
+            return;
 
         if (invLayout) {
             invLayout = false;
@@ -390,16 +392,16 @@ public abstract class FlintUI extends View {
 
     public int postFrameCallback(FrameCallback frameCallback) {
         checkThread();
-        FrameCallback[] frameCbs = this.frameCbs;
-        int frameCbsCount = frameCallbackCount;
-        if (frameCbs == null || frameCbsCount == frameCbs.length) {
-            frameCbs = new FrameCallback[frameCbsCount + 8];
-            if (frameCbsCount > 0)
-                System.arraycopy(this.frameCbs, 0, frameCbs, 0, frameCbsCount);
-            this.frameCbs = frameCbs;
+        FrameCallback[] cb = frameCbs;
+        int cbCount = frameCallbackCount;
+        if (cb == null || cbCount == cb.length) {
+            cb = new FrameCallback[cbCount + 8];
+            if (cbCount > 0)
+                System.arraycopy(frameCbs, 0, cb, 0, cbCount);
+            frameCbs = cb;
         }
-        frameCbs[frameCbsCount] = frameCallback;
-        frameCallbackCount = frameCbsCount + 1;
+        cb[cbCount] = frameCallback;
+        frameCallbackCount = cbCount + 1;
         return (int)System.currentTimeMillis();
     }
 
@@ -429,6 +431,52 @@ public abstract class FlintUI extends View {
             taskQueue.post(task);
             NativeEventReceiver.notifyEvent();
         }
+    }
+
+    public static void run(FlintUI ui) {
+        if (ui == null)
+            throw new NullPointerException("UI cannot be null");
+        if (disp1 != null)
+            throw new IllegalStateException("Starting a second message loop is an invalid operation. Use FlintUI.show instead.");
+        NativeEvent event = new NativeEvent();
+        initGraphics();
+        ui.show();
+        while (true) {
+            try {
+                ui = currentUI;
+                if (ui == null)
+                    return;
+                if (NativeEventReceiver.waitEvent(event)) {
+                    ui.processEvent(event);
+                    ui = currentUI;
+                    if (ui == null)
+                        return;
+                }
+                View v = ui.actView;
+                if (v != null && v.isPressing) {
+                    if (((int)System.currentTimeMillis() - pressStartTime) >= LONG_PRESS_TIMEOUT)
+                        v.onLongClickEvent();
+                }
+                taskQueue.runAll();
+            }
+            catch (InterruptedException e) {
+
+            }
+        }
+    }
+
+    private static void initGraphics() {
+        int w = Display.getPrimaryWidth();
+        int h = Display.getPrimaryHeight();
+        disp1 = new Display(w, h);
+        if (doubleBuffer)
+            disp2 = new Display(w, h);
+    }
+
+    public static void doubleBuffer(boolean enabled) {
+        if (disp1 != null)
+            throw new IllegalStateException("Changes can only be made before it is shown");
+        doubleBuffer = enabled;
     }
 
     public static Image loadImage(String name) {
@@ -482,7 +530,7 @@ public abstract class FlintUI extends View {
         }
     }
 
-    private class TaskQueue {
+    private static class TaskQueue {
         Object queueLock;
 
         Task head;
