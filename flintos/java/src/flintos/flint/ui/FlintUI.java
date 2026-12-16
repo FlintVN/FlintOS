@@ -81,7 +81,7 @@ public abstract class FlintUI extends View {
         if (y < 0) y = 0;
 
         if (x < x2 && y < y2) {
-            if (invH == 0) {
+            if (invW <= 0 || invH <= 0) {
                 invX = x;
                 invY = y;
                 invW = x2 - x;
@@ -311,9 +311,6 @@ public abstract class FlintUI extends View {
     }
 
     private void draw() {
-        int w = invW;
-        int h = invH;
-
         int frameCbsCount = frameCallbackCount;
         if (frameCbsCount > 0) {
             frameCallbackCount = 0;
@@ -326,23 +323,26 @@ public abstract class FlintUI extends View {
             }
         }
 
+        if (invLayout) {
+            invLayout = false;
+            updateActualWidth(width);
+            updateActualHeight(height);
+            updateLocation(0, contentY);
+            VirtualKeyboard kb = keyboard;
+            if (kb != null) {
+                kb.updateActualWidth(width);
+                kb.updateActualHeight(height);
+                kb.updateLocation(0, keyboardY);
+            }
+        }
+        int w = invW;
+        int h = invH;
         if (w > 0 && h > 0) {
             VirtualKeyboard kb = keyboard;
             int x = invX;
             int y = invY;
             invW = 0;
             invH = 0;
-            if (invLayout) {
-                invLayout = false;
-                updateActualWidth(width);
-                updateActualHeight(height);
-                updateLocation(0, contentY);
-                if (kb != null) {
-                    kb.updateActualWidth(width);
-                    kb.updateActualHeight(height);
-                    kb.updateLocation(0, keyboardY);
-                }
-            }
 
             disp = (doubleBuffer && disp == disp1) ? disp2 : disp1;
             Graphics g = disp.createGraphics();
