@@ -2,9 +2,20 @@
 #ifndef __FLINTOS_DEFAULT_CONF_H
 #define __FLINTOS_DEFAULT_CONF_H
 
+#include "flint_common.h"
 #if __has_include("flintos_conf.h")
 #include "flintos_conf.h"
 #endif
+
+#ifndef STANDARD_STACK_SIZE
+    #define STANDARD_STACK_SIZE         KILO_BYTE(8)
+    #warning "STANDARD_STACK_SIZE is not defined. Default value will be used"
+#endif /* STANDARD_STACK_SIZE */
+
+#ifndef J2ME_STACK_SIZE
+    #define J2ME_STACK_SIZE             KILO_BYTE(64)
+    #warning "J2ME_STACK_SIZE is not defined. Default value will be used"
+#endif /* J2ME_STACK_SIZE */
 
 #ifndef DISPLAY_WIDTH
     #define DISPLAY_WIDTH               240

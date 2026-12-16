@@ -6,14 +6,11 @@
 #include <sys/socket.h> /* Workaround for IPV6_UNICAST_HOPS */
 #include "flint_common.h"
 
-#define KILO_BYTE(_value)                       ((_value) * 1024)
-#define MEGA_BYTE(_value)                       ((_value) * KILO_BYTE(1024))
-
 #define FLINT_VARIANT_NAME                      "FlintOS on ES3C28P"
 
 #define FILE_NAME_BUFF_SIZE                     256
 
-#define DEFAULT_STACK_SIZE                      KILO_BYTE(64)
+#define DEFAULT_STACK_SIZE                      KILO_BYTE(8)
 #define OBJECT_COUNT_TO_GC                      10000
 
 #define MAX_OF_BREAK_POINT                      20

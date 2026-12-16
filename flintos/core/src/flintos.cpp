@@ -256,13 +256,13 @@ static bool runNewApp(FExec *ctx, FProcess *process, Manifest *manifest, JString
 
     if (manifest->type == 0) {  /* Normal application */
         MethodInfo *method = mainCls->getClassLoader()->getMainMethodInfo(ctx);
-        return process->start(method, 1, args);
+        return process->start(method, STANDARD_STACK_SIZE, 1, args);
     }
     else {                      /* J2ME application */
         static constexpr ConstNameAndType startAppName("startApp", "(Ljava/lang/Class;)V");
         JClass *ams = process->findClass(ctx, "javax/microedition/midlet/AMS");
         MethodInfo *method = process->findMethod(ctx, ams, (ConstNameAndType *)&startAppName);
-        return process->start(method, 1, mainCls);
+        return process->start(method, J2ME_STACK_SIZE, 1, mainCls);
     }
 }
 
