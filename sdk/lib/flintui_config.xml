@@ -1,0 +1,266 @@
+<FlintUI>
+    <general>
+        <size method="setSize" numOfParam="2">
+            <integer/>
+            <enum>
+                <matchParent value="View.MATCH_PARENT"/>
+                <wrapContent value="View.WRAP_CONTENT"/>
+            </enum>
+        </size>
+        <width method="setWidth" numOfParam="1">
+            <integer/>
+            <enum>
+                <matchParent value="View.MATCH_PARENT"/>
+                <wrapContent value="View.WRAP_CONTENT"/>
+            </enum>
+        </width>
+        <height method="setHeight" numOfParam="1">
+            <integer/>
+            <enum>
+                <matchParent value="View.MATCH_PARENT"/>
+                <wrapContent value="View.WRAP_CONTENT"/>
+            </enum>
+        </height>
+        <margin method="setMargin" numOfParam="1, 4">
+            <integer/>
+        </margin>
+        <visible method="setVisible" numOfParam="1">
+            <boolean/>
+        </visible>
+        <background method="setBackground" numOfParam="1">
+            <color/>
+        </background>
+        <verticalAlignment method="setVerticalAlignment" numOfParam="1">
+            <enum>
+                <top value="VerticalAlignment.TOP"/>
+                <center value="VerticalAlignment.CENTER"/>
+                <bottom value="VerticalAlignment.BOTTOM"/>
+            </enum>
+        </verticalAlignment>
+        <horizontalAlignment method="setHorizontalAlignment" numOfParam="1">
+            <enum>
+                <left value="HorizontalAlignment.LEFT"/>
+                <center value="HorizontalAlignment.CENTER"/>
+                <right value="HorizontalAlignment.RIGHT"/>
+            </enum>
+        </horizontalAlignment>
+    </general>
+    <specific>
+        <FlintUI contentProperty="content">
+            <content method="setContent" numOfParam="1">
+                <object/>
+            </content>
+        </FlintUI>
+        <TextView contentProperty="text">
+            <text method="setText" numOfParam="1">
+                <string/>
+            </text>
+            <font method="setFont" numOfParam="1">
+                <font/>
+            </font>
+            <textColor method="setTextColor" numOfParam="1">
+                <color/>
+            </textColor>
+            <padding method="setPadding" numOfParam="1, 4">
+                <integer/>
+            </padding>
+            <cornerRadius method="setCornerRadius" numOfParam="1, 4">
+                <integer/>
+            </cornerRadius>
+        </TextView>
+        <Button contentProperty="text">
+            <text method="setText" numOfParam="1">
+                <string/>
+            </text>
+            <font method="setFont" numOfParam="1">
+                <font/>
+            </font>
+            <textColor method="setTextColor" numOfParam="1">
+                <color/>
+            </textColor>
+            <pressedBackground method="setPressedBackground" numOfParam="1">
+                <color/>
+            </pressedBackground>
+            <padding method="setPadding" numOfParam="1, 4">
+                <integer/>
+            </padding>
+            <borderColor method="setBorderColor" numOfParam="1">
+                <color/>
+            </borderColor>
+            <cornerRadius method="setCornerRadius" numOfParam="1, 4">
+                <integer/>
+            </cornerRadius>
+        </Button>
+        <CheckBox contentProperty="text">
+            <text method="setText" numOfParam="1">
+                <string/>
+            </text>
+            <checked method="setChecked" numOfParam="1">
+                <boolean/>
+            </checked>
+            <font method="setFont" numOfParam="1">
+                <font/>
+            </font>
+            <textColor method="setTextColor" numOfParam="1">
+                <color/>
+            </textColor>
+            <padding method="setPadding" numOfParam="1, 4">
+                <integer/>
+            </padding>
+            <cornerRadius method="setCornerRadius" numOfParam="1, 4">
+                <integer/>
+            </cornerRadius>
+        </CheckBox>
+        <ToggleButton>
+            <checked method="setChecked" numOfParam="1">
+                <boolean/>
+            </checked>
+            <onColor method="setOnColor" numOfParam="1">
+                <color/>
+            </onColor>
+            <thumbColor method="setThumbColor" numOfParam="1">
+                <color/>
+            </thumbColor>
+            <borderColor method="setBorderColor" numOfParam="1">
+                <color/>
+            </borderColor>
+            <cornerRadius method="setCornerRadius" numOfParam="1">
+                <integer/>
+            </cornerRadius>
+        </ToggleButton>
+        <ProgressBar>
+            <color method="setColor" numOfParam="1">
+                <color/>
+            </color>
+            <max method="setMax" numOfParam="1">
+                <integer/>
+            </max>
+            <value method="setValue" numOfParam="1">
+                <integer/>
+            </value>
+            <borderColor method="setBorderColor" numOfParam="1">
+                <color/>
+            </borderColor>
+            <cornerRadius method="setCornerRadius" numOfParam="1, 4">
+                <integer/>
+            </cornerRadius>
+        </ProgressBar>
+        <SeekBar>
+            <color method="setColor" numOfParam="1">
+                <color/>
+            </color>
+            <max method="setMax" numOfParam="1">
+                <integer/>
+            </max>
+            <value method="setValue" numOfParam="1">
+                <integer/>
+            </value>
+            <thumbColor method="setThumbColor" numOfParam="1">
+                <color/>
+            </thumbColor>
+            <borderColor method="setBorderColor" numOfParam="1">
+                <color/>
+            </borderColor>
+            <cornerRadius method="setCornerRadius" numOfParam="1, 4">
+                <integer/>
+            </cornerRadius>
+        </SeekBar>
+        <EditText contentProperty="text">
+            <text method="setText" numOfParam="1">
+                <string/>
+            </text>
+            <font method="setFont" numOfParam="1">
+                <font/>
+            </font>
+            <textColor method="setTextColor" numOfParam="1">
+                <color/>
+            </textColor>
+            <maxLength method="setMaxLength" numOfParam="1">
+                <integer/>
+            </maxLength>
+            <focusedColor method="setFocusedColor" numOfParam="1">
+                <color/>
+            </focusedColor>
+            <pressedBackground method="setPressedBackground" numOfParam="1">
+                <color/>
+            </pressedBackground>
+            <padding method="setPadding" numOfParam="1, 4">
+                <integer/>
+            </padding>
+            <borderColor method="setBorderColor" numOfParam="1">
+                <color/>
+            </borderColor>
+            <cornerRadius method="setCornerRadius" numOfParam="1, 4">
+                <integer/>
+            </cornerRadius>
+        </EditText>
+        <ImageView>
+            <image method="setImage" numOfParam="1">
+                <image/>
+            </image>
+            <scaleType method="setScaleType" numOfParam="1">
+                <enum>
+                    <center value="ImageView.ScaleType.CENTER"/>
+                    <centerCrop value="ImageView.ScaleType.CENTER_CROP"/>
+                    <fitCenter value="ImageView.ScaleType.FIT_CENTER"/>
+                    <fitXY value="ImageView.ScaleType.FIT_XY"/>
+                </enum>
+            </scaleType>
+        </ImageView>
+        <ScrollView contentProperty="content">
+            <content method="setContent" numOfParam="1">
+                <object/>
+            </content>
+            <horizontalScrollMode method="setHorizontalScrollMode" numOfParam="1">
+                <boolean/>
+            </horizontalScrollMode>
+            <verticalScrollMode method="setVerticalScrollMode" numOfParam="1">
+                <boolean/>
+            </verticalScrollMode>
+            <borderColor method="setBorderColor" numOfParam="1">
+                <color/>
+            </borderColor>
+            <cornerRadius method="setCornerRadius" numOfParam="1, 4">
+                <integer/>
+            </cornerRadius>
+        </ScrollView>
+        <PageView contentProperty="content" multipleContent="true">
+            <children method="addView" numOfParam="1">
+                <object/>
+            </children>
+            <orientation method="setOrientation" numOfParam="1">
+                <enum>
+                    <horizontal value="Orientation.HORIZONTAL"/>
+                    <vertical value="Orientation.VERTICAL"/>
+                </enum>
+            </orientation>
+            <pageIndex method="setPageIndex" numOfParam="1">
+                <integer/>
+            </pageIndex>
+            <borderColor method="setBorderColor" numOfParam="1">
+                <color/>
+            </borderColor>
+            <cornerRadius method="setCornerRadius" numOfParam="1, 4">
+                <integer/>
+            </cornerRadius>
+        </PageView>
+        <StackView contentProperty="children" multipleContent="true">
+            <children method="addView" numOfParam="1">
+                <object/>
+            </children>
+            <orientation method="setOrientation" numOfParam="1">
+                <enum>
+                    <horizontal value="Orientation.HORIZONTAL"/>
+                    <vertical value="Orientation.VERTICAL"/>
+                    <none value="Orientation.NONE"/>
+                </enum>
+            </orientation>
+            <borderColor method="setBorderColor" numOfParam="1">
+                <color/>
+            </borderColor>
+            <cornerRadius method="setCornerRadius" numOfParam="1, 4">
+                <integer/>
+            </cornerRadius>
+        </StackView>
+    </specific>
+</FlintUI>
