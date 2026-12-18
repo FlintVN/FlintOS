@@ -86,7 +86,7 @@ public class ToggleButton extends View {
     protected void onTouchEvent(MotionEvent event) {
         switch (event.action) {
             case MotionEvent.ACTION_UP: {
-                if (isPressing && containsPoint(event.x, event.y)) {
+                if (isTapUp(event)) {
                     checked = !checked;
                     changing = true;
                     startTimeChange = (int)System.currentTimeMillis();

@@ -18,6 +18,7 @@ public class PageView extends GroupView {
 
     private boolean isPressed;
     private boolean scrolling;
+    private boolean dragging;
     private int touchStart;
     private int speed;
 
@@ -207,8 +208,13 @@ public class PageView extends GroupView {
     }
 
     @Override
+    protected boolean hasLongClickListener() {
+        return super.hasLongClickListener() || (actView != null && actView.hasLongClickListener());
+    }
+
+    @Override
     protected void onLongClickEvent() {
-        if (actView != null) {
+        if (actView != null && actView.isPressing) {
             isPressing = false;
             actView.onLongClickEvent();
         }
@@ -231,14 +237,19 @@ public class PageView extends GroupView {
                 speed = 0;
                 touchStart = pos;
                 isPressed = true;
+                dragging = false;
                 return;
             }
             case MotionEvent.ACTION_UP: {
-                if (actView != null) {
-                    actView.dispatchTouchEvent(event);
+                if (actView != null && !actView.isAttached()) {
+                    actView.cancelTouchGesture();
                     actView = null;
                 }
+                if (!dragging && actView != null)
+                    actView.dispatchTouchEvent(event);
+                actView = null;
                 isPressed = false;
+                dragging = false;
                 if (scrolling) {
                     int size = pageSize();
                     if (isOver() == 0) {
@@ -267,6 +278,24 @@ public class PageView extends GroupView {
                 return;
             }
             case MotionEvent.ACTION_MOVE: {
+                if (actView != null && !actView.isAttached()) {
+                    actView.cancelTouchGesture();
+                    actView = null;
+                }
+                int axes = (orientation == Orientation.HORIZONTAL) ? 1 : 2;
+                if (!dragging) {
+                    if (!hasExceededTouchSlop(event.x, event.y, axes)) {
+                        if (actView != null)
+                            actView.dispatchTouchEvent(event);
+                        touchStart = pos;
+                        return;
+                    }
+                    dragging = true;
+                    if (actView != null) {
+                        actView.cancelTouchGesture();
+                        actView = null;
+                    }
+                }
                 int diff = pos - touchStart;
                 int over = isOver();
                 if ((over > 0 && diff > 0) || (over < 0 && diff < 0))
@@ -277,8 +306,17 @@ public class PageView extends GroupView {
                 speed = scrolling ? ((speed + diff) / 2) : diff;
                 scrolling = true;
                 invalidate(x, y, actualWidth, actualHeight, true);
-                if (actView != null)
-                    actView.dispatchTouchEvent(event);
+                return;
+            }
+            case MotionEvent.ACTION_CANCEL: {
+                if (actView != null) {
+                    actView.cancelTouchGesture();
+                    actView = null;
+                }
+                isPressed = false;
+                dragging = false;
+                cancelAnimation();
+                invalidate(x, y, actualWidth, actualHeight, true);
                 return;
             }
         }
@@ -401,6 +439,10 @@ public class PageView extends GroupView {
 
     @Override
     public void removeViewAt(int index) {
+        if (actView != null) {
+            actView.cancelTouchGesture();
+            actView = null;
+        }
         super.removeViewAt(index);
         int pageIndex = this.pageIndex;
         if (index < pageIndex)
@@ -413,7 +455,10 @@ public class PageView extends GroupView {
 
     @Override
     public void removeAllView() {
-        actView = null;
+        if (actView != null) {
+            actView.cancelTouchGesture();
+            actView = null;
+        }
         super.removeAllView();
         boolean changed = changePageIndex(-1);
         cancelAnimation();

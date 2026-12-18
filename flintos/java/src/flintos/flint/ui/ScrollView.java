@@ -19,6 +19,7 @@ public class ScrollView extends PanelView {
 
     private boolean isPressed;
     private boolean scrolling;
+    private boolean dragging;
     private int offsetX, offsetY;
 
     private int touchX, touchY;
@@ -210,8 +211,13 @@ public class ScrollView extends PanelView {
     }
 
     @Override
+    protected boolean hasLongClickListener() {
+        return super.hasLongClickListener() || (actView != null && actView.hasLongClickListener());
+    }
+
+    @Override
     protected void onLongClickEvent() {
-        if (actView != null) {
+        if (actView != null && actView.isPressing) {
             isPressing = false;
             actView.onLongClickEvent();
         }
@@ -234,19 +240,46 @@ public class ScrollView extends PanelView {
                 touchY = event.y;
                 vX = vY = 0;
                 isPressed = true;
+                dragging = false;
                 return;
             }
             case MotionEvent.ACTION_UP: {
-                if (actView != null) {
-                    actView.dispatchTouchEvent(event);
+                if (actView != null && !actView.isAttached()) {
+                    actView.cancelTouchGesture();
                     actView = null;
                 }
+                if (!dragging && actView != null)
+                    actView.dispatchTouchEvent(event);
+                actView = null;
                 isPressed = false;
+                dragging = false;
                 if (scrolling)
                     invalidate(x, y, actualWidth, actualHeight, true);
                 return;
             }
             case MotionEvent.ACTION_MOVE: {
+                if (actView != null && !actView.isAttached()) {
+                    actView.cancelTouchGesture();
+                    actView = null;
+                }
+                if (!dragging) {
+                    if (!hasExceededTouchSlop(event.x, event.y, mode)) {
+                        /* Still a tap: let the child see the movement, but do
+                         * not scroll yet. */
+                        if (actView != null)
+                            actView.dispatchTouchEvent(event);
+                        touchX = event.x;
+                        touchY = event.y;
+                        return;
+                    }
+                    /* The container owns the gesture now. Cancel the child
+                     * once so it cannot click on release. */
+                    dragging = true;
+                    if (actView != null) {
+                        actView.cancelTouchGesture();
+                        actView = null;
+                    }
+                }
                 if ((mode & 1) != 0) {
                     int diff = (event.x - touchX) << FP_PRECISION;
                     int over = isOverX();
@@ -270,8 +303,18 @@ public class ScrollView extends PanelView {
 
                 scrolling = true;
                 invalidate(x, y, actualWidth, actualHeight, true);
-                if (actView != null)
-                    actView.dispatchTouchEvent(event);
+                return;
+            }
+            case MotionEvent.ACTION_CANCEL: {
+                if (actView != null) {
+                    actView.cancelTouchGesture();
+                    actView = null;
+                }
+                isPressed = false;
+                dragging = false;
+                vX = vY = 0;
+                if (scrolling)
+                    invalidate(x, y, actualWidth, actualHeight, true);
                 return;
             }
         }
@@ -343,6 +386,10 @@ public class ScrollView extends PanelView {
     }
 
     public void setContent(View v) {
+        if (actView != null) {
+            actView.cancelTouchGesture();
+            actView = null;
+        }
         if (v != null) {
             if (v.parent != null)
                 throw new IllegalStateException("The specified child already has a parent");

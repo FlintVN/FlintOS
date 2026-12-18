@@ -68,6 +68,7 @@ public class GroupView extends PanelView {
         if (index < 0 || index >= childrenCount)
             throw new IndexOutOfBoundsException("Index: " + index);
         childrenCount--;
+        children[index].cancelTouchGesture();
         children[index].parent = null;
         children[index].setCurrentUI(null);
         if (index < childrenCount)
@@ -82,6 +83,8 @@ public class GroupView extends PanelView {
     }
 
     public void removeAllView() {
+        for (int i = 0; i < childrenCount; i++)
+            children[i].cancelTouchGesture();
         if (children.length > MIN_CAPACITY * 4) {
             for (int i = 0; i < childrenCount; i++) {
                 children[i].parent = null;

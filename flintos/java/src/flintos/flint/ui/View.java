@@ -3,12 +3,18 @@ package flint.ui;
 import flint.drawing.Size;
 import flint.drawing.Image;
 import flint.drawing.Graphics;
+import flint.media.Display;
 
 public abstract class View {
     public static final int MATCH_PARENT = -1;
     public static final int WRAP_CONTENT = -2;
 
-    private static final int SCROLL_LIMIT = 10;
+    /*
+     * Maximum finger travel (px) that still counts as a tap: 1/20 of the
+     * short screen side, at least 10 px.  That is 10 px (~1.8 mm) on a
+     * 240x320 2.8" panel and 24 px (~2.3 mm) on the 800x480 K230 panel.
+     */
+    static final int TOUCH_SLOP = Math.max(10, Math.min(Display.getPrimaryWidth(), Display.getPrimaryHeight()) / 20);
 
     FlintUI topView;
     View parent;
@@ -41,6 +47,9 @@ public abstract class View {
     protected boolean isPressing;
     protected int startX, startY;
 
+    private boolean touchActive;
+    private int lastX, lastY;
+
     public View() {
 
     }
@@ -65,6 +74,67 @@ public abstract class View {
 
     protected boolean containsPoint(int x, int y) {
         return this.x <= x && x < (this.x + actualWidth) && this.y <= y && y < (this.y + actualHeight);
+    }
+
+    protected boolean containsPoint(int x, int y, int slop) {
+        return (this.x - slop) <= x && x < (this.x + actualWidth + slop) &&
+               (this.y - slop) <= y && y < (this.y + actualHeight + slop);
+    }
+
+    /*
+     * True once the pointer has moved more than TOUCH_SLOP from the DOWN point
+     * on any enabled axis (bit 1 = horizontal, bit 2 = vertical).
+     */
+    protected final boolean hasExceededTouchSlop(int x, int y, int axes) {
+        if ((axes & 1) != 0 && Math.abs(x - startX) > TOUCH_SLOP)
+            return true;
+        if ((axes & 2) != 0 && Math.abs(y - startY) > TOUCH_SLOP)
+            return true;
+        return false;
+    }
+
+    /*
+     * A click is only valid when the gesture never became a drag and the
+     * release point is still within touch slop of the view. The DOWN target is
+     * captured by FlintUI, so this can only ever click the original view.
+     */
+    protected final boolean isTapUp(MotionEvent event) {
+        return isPressing && containsPoint(event.x, event.y, TOUCH_SLOP);
+    }
+
+    /*
+     * Cancel an in-flight gesture: reset the press state and tell onTouchEvent
+     * (and any listener) that it lost the gesture, so no click fires later.
+     */
+    protected void cancelTouchGesture() {
+        if (!touchActive)
+            return;
+        int x = lastX;
+        int y = lastY;
+        dispatchTouchEvent(new MotionEvent(MotionEvent.ACTION_CANCEL, x, y));
+        /*
+         * Some precompiled app views (Files ItemView/ImageButton, Launcher
+         * AppItem) reset their pressed visual only in onTouchEvent(UP) and
+         * ignore ACTION_CANCEL. Deliver a synthetic UP to onTouchEvent only:
+         * it cannot click because isPressing was cleared by the CANCEL above,
+         * and it bypasses OnTouchListener and the base click dispatch.
+         */
+        onTouchEvent(new MotionEvent(MotionEvent.ACTION_UP, x, y));
+    }
+
+    /*
+     * A view is attached when its parent chain reaches the owning FlintUI.
+     * Detached subtrees must not receive later MOVE/UP events.
+     */
+    final boolean isAttached() {
+        View v = this;
+        while (v.parent != null)
+            v = v.parent;
+        return v instanceof FlintUI;
+    }
+
+    protected boolean hasLongClickListener() {
+        return onLongClickListener != null;
     }
 
     protected View hitTest(int x, int y) {
@@ -121,29 +191,63 @@ public abstract class View {
 
     protected final void dispatchTouchEvent(MotionEvent event) {
         OnTouchListener touchListener = onTouchListener;
-        if (touchListener != null) {
-            if (touchListener.onTouch(this, event))
-                return;
+        if (touchListener != null && touchListener.onTouch(this, event)) {
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                touchActive = true;
+                lastX = event.x;
+                lastY = event.y;
+            }
+            else if (event.action == MotionEvent.ACTION_MOVE) {
+                lastX = event.x;
+                lastY = event.y;
+            }
+            else if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL)
+                touchActive = false;
+            return;
         }
-        if (event.action == MotionEvent.ACTION_DOWN) {
-            isPressing = true;
-            startX = event.x;
-            startY = event.y;
-        }
-        onTouchEvent(event);
+
         switch (event.action) {
-            case MotionEvent.ACTION_UP: {
-                OnClickListener clickListener = onClickListener;
-                if (clickListener != null && isPressing && containsPoint(event.x, event.y))
-                    clickListener.onClick(this);
-                isPressing = false;
+            case MotionEvent.ACTION_DOWN: {
+                touchActive = true;
+                isPressing = true;
+                startX = lastX = event.x;
+                startY = lastY = event.y;
+                onTouchEvent(event);
                 return;
             }
             case MotionEvent.ACTION_MOVE: {
-                int diffX = event.x > startX ? event.x - startX : startX - event.x;
-                int diffY = event.y > startY ? event.y - startY : startY - event.y;
-                if (diffX > SCROLL_LIMIT || diffY > SCROLL_LIMIT || !containsPoint(event.x, event.y))
+                if (!touchActive)
+                    return;
+                lastX = event.x;
+                lastY = event.y;
+                if (isPressing && hasExceededTouchSlop(event.x, event.y, 3)) {
                     isPressing = false;
+                    if (!manipulationMode()) {
+                        cancelTouchGesture();
+                        return;
+                    }
+                }
+                onTouchEvent(event);
+                return;
+            }
+            case MotionEvent.ACTION_UP: {
+                if (!touchActive)
+                    return;
+                boolean tap = isTapUp(event);
+                lastX = event.x;
+                lastY = event.y;
+                onTouchEvent(event);
+                isPressing = false;
+                touchActive = false;
+                OnClickListener clickListener = onClickListener;
+                if (tap && clickListener != null)
+                    clickListener.onClick(this);
+                return;
+            }
+            case MotionEvent.ACTION_CANCEL: {
+                isPressing = false;
+                touchActive = false;
+                onTouchEvent(event);
                 return;
             }
         }

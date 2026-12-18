@@ -169,6 +169,7 @@ public abstract class FlintUI extends View {
                 int x = event.getData(1);
                 int y = event.getData(2);
                 if (action == MotionEvent.ACTION_DOWN) {
+                    cancelTouch();
                     VirtualKeyboard kb = keyboard;
                     View v = (kb != null && kb.containsPoint(x, y)) ? kb : hitTest(x, y);
                     actView = v;
@@ -176,13 +177,15 @@ public abstract class FlintUI extends View {
                     if (v == null || v != kb)
                         setFocusView((v != null && v.isFocusable()) ? v : null);
                 }
+                else if (actView != null && !isTouchTargetAlive(actView))
+                    cancelTouch();
                 if (actView != null) {
                     motionEvent.action = action;
                     motionEvent.x = x;
                     motionEvent.y = y;
                     actView.dispatchTouchEvent(motionEvent);
                 }
-                if (action == MotionEvent.ACTION_UP)
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)
                     actView = null;
                 return;
             }
@@ -200,6 +203,7 @@ public abstract class FlintUI extends View {
                 return;
             }
             case EventTypes.BACKGROUND_EVENT: {
+                cancelTouch();
                 onPause();
                 return;
             }
@@ -251,7 +255,21 @@ public abstract class FlintUI extends View {
         return content;
     }
 
+    /* The view under the finger was removed or the keyboard was hidden: no
+     * later MOVE/UP may reach it. */
+    private boolean isTouchTargetAlive(View v) {
+        return v == keyboard || (!(v instanceof VirtualKeyboard) && v.isAttached());
+    }
+
+    private void cancelTouch() {
+        View v = actView;
+        actView = null;
+        if (v != null)
+            v.cancelTouchGesture();
+    }
+
     public void setContent(View v) {
+        cancelTouch();
         if (v != null) {
             if (v.parent != null)
                 throw new IllegalStateException("The specified child already has a parent");
@@ -290,10 +308,8 @@ public abstract class FlintUI extends View {
             return;
         this.previous = currentUI;
         FlintUI prev = currentUI;
-        if (prev != null && prev.actView != null) {
-            prev.actView.isPressing = false;
-            prev.actView = null;
-        }
+        if (prev != null)
+            prev.cancelTouch();
         currentUI = this;
         invalidateLayout();
         this.onStart();
@@ -303,6 +319,7 @@ public abstract class FlintUI extends View {
         checkThread();
         if (this != currentUI)
             return;
+        cancelTouch();
         FlintUI prev = this.previous;
         currentUI = prev;
         this.previous = null;
@@ -457,7 +474,7 @@ public abstract class FlintUI extends View {
                         return;
                 }
                 View v = ui.actView;
-                if (v != null && v.isPressing) {
+                if (v != null && v.isPressing && v.hasLongClickListener() && v.isAttached()) {
                     if (((int)System.currentTimeMillis() - pressStartTime) >= LONG_PRESS_TIMEOUT)
                         v.onLongClickEvent();
                 }

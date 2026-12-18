@@ -227,6 +227,13 @@ public class VirtualKeyboard extends View implements FrameCallback {
         g.drawChar('↵', f, KEY_TEXT_COLOR, keys[31].x + (keys[31].w - f.measureWidth('↵')) / 2, keys[31].y + symbolYOff);
     }
 
+    /* Keys are tracked by onTouchEvent itself; finger travel across the
+     * keyboard must not cancel the press. */
+    @Override
+    protected boolean manipulationMode() {
+        return true;
+    }
+
     @Override
     protected void onTouchEvent(MotionEvent event) {
         switch (event.action) {
@@ -328,6 +335,17 @@ public class VirtualKeyboard extends View implements FrameCallback {
                         else
                             invalidate(k.x, k.y, k.w, unitH - (KEY_MARGIN << 1), false);
                     }
+                }
+                return;
+            }
+            case MotionEvent.ACTION_CANCEL: {
+                /* Lost the gesture (app backgrounded, keyboard hidden, a new
+                 * touch started): release the key without typing it. */
+                KeyBox k = keyPressed;
+                if (k != null) {
+                    keyPressed = null;
+                    k.isPress = false;
+                    invalidate(k.x, k.y, k.w, unitH - (KEY_MARGIN << 1), false);
                 }
                 return;
             }

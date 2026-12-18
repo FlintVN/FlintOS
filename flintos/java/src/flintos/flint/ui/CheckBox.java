@@ -122,7 +122,7 @@ public class CheckBox extends View {
                 animStatus = true;
                 isReleased = true;
                 startTime = (int)System.currentTimeMillis();
-                if (isPressing && containsPoint(event.x, event.y)) {
+                if (isTapUp(event)) {
                     checked = !checked;
                     OnCheckedChangeListener listener = onCheckedChangeListener;
                     if (listener != null)
