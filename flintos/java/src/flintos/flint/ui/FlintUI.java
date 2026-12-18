@@ -64,7 +64,7 @@ public abstract class FlintUI extends View {
         topView = this;
     }
 
-    private void checkThread() {
+    private static void checkThread() {
         if (mThread != Thread.currentThread())
             throw new CalledFromWrongThreadException("Only the original thread that created a view hierarchy can touch its views");
     }
@@ -390,25 +390,6 @@ public abstract class FlintUI extends View {
         }
     }
 
-    public int postFrameCallback(FrameCallback frameCallback) {
-        checkThread();
-        FrameCallback[] cb = frameCbs;
-        int cbCount = frameCallbackCount;
-        if (cb == null || cbCount == cb.length) {
-            cb = new FrameCallback[cbCount + 8];
-            if (cbCount > 0)
-                System.arraycopy(frameCbs, 0, cb, 0, cbCount);
-            if (frameCbs == frameCbs1)
-                frameCbs1 = cb;
-            else
-                frameCbs2 = cb;
-            frameCbs = cb;
-        }
-        cb[cbCount] = frameCallback;
-        frameCallbackCount = cbCount + 1;
-        return (int)System.currentTimeMillis();
-    }
-
     public void showKeyboard() {
         if (keyboard == null && !FlintOS.hasHardwareKeyboard()) {
             keyboardY = height - 1;
@@ -435,6 +416,25 @@ public abstract class FlintUI extends View {
             taskQueue.post(task);
             NativeEventReceiver.notifyEvent();
         }
+    }
+
+    public static int postFrameCallback(FrameCallback frameCallback) {
+        checkThread();
+        FrameCallback[] cb = frameCbs;
+        int cbCount = frameCallbackCount;
+        if (cb == null || cbCount == cb.length) {
+            cb = new FrameCallback[cbCount + 8];
+            if (cbCount > 0)
+                System.arraycopy(frameCbs, 0, cb, 0, cbCount);
+            if (frameCbs == frameCbs1)
+                frameCbs1 = cb;
+            else
+                frameCbs2 = cb;
+            frameCbs = cb;
+        }
+        cb[cbCount] = frameCallback;
+        frameCallbackCount = cbCount + 1;
+        return (int)System.currentTimeMillis();
     }
 
     public static void run(FlintUI ui) {

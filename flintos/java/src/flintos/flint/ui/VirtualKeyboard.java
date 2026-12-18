@@ -172,7 +172,7 @@ public class VirtualKeyboard extends View implements FrameCallback {
                 NativeEvent.postKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL);
                 NativeEvent.postKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL);
             }
-            ui.postFrameCallback(this);
+            FlintUI.postFrameCallback(this);
         }
     }
 
@@ -279,7 +279,7 @@ public class VirtualKeyboard extends View implements FrameCallback {
                         if (k.keyCode == KeyEvent.KEYCODE_DEL) {
                             delDelay = DEL_DELAY_1;
                             deleted = false;
-                            startTime = topView.postFrameCallback(this);
+                            startTime = FlintUI.postFrameCallback(this);
                         }
                         invalidate(k.x, k.y, k.w, unitH - (KEY_MARGIN << 1), false);
                     }
