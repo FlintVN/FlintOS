@@ -64,7 +64,7 @@ class DatagramConnectionImpl implements UDPDatagramConnection {
         DatagramPacket packet = new DatagramPacket(impl.getData(), impl.getData().length);
         socket.receive(packet);
         impl.setLength(packet.getLength());
-        impl.setAddress("datagram://" + packet.getAddress().getHostAddress() + ":" + packet.getPort());
+        impl.setAddress(packet.getAddress(), packet.getPort());
     }
 
     public int getMaximumLength() throws IOException {

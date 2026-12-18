@@ -12,8 +12,7 @@ public class TiledLayer extends Layer {
 
     Image sourceImage;
     private int numberOfTiles;
-    int[] tileSetX;
-    int[] tileSetY;
+    private int tileCols;
 
     private int[] anim_to_static;
     private int numOfAnimTiles;
@@ -148,42 +147,56 @@ public class TiledLayer extends Layer {
             throw new NullPointerException();
 
         if (visible) {
+            int cellW = this.cellWidth;
+            int cellH = this.cellHeight;
             int startColumn = 0;
             int endColumn = this.columns;
             int startRow = 0;
             int endRow = this.rows;
 
-            int number = (g.getClipX() - this.x) / cellWidth;
+            int clipX = g.getClipX();
+            int clipY = g.getClipY();
+
+            int number = (clipX - this.x) / cellW;
             if (number > 0)
                 startColumn = number;
 
-            int endX = this.x + (this.columns * cellWidth);
-            int endClipX = g.getClipX() + g.getClipWidth();
-            number = (endX - endClipX) / cellWidth;
+            int endX = this.x + (this.columns * cellW);
+            int endClipX = clipX + g.getClipWidth();
+            number = (endX - endClipX) / cellW;
             if (number > 0)
                 endColumn -= number;
 
-            number = (g.getClipY() - this.y) / cellHeight;
+            number = (clipY - this.y) / cellH;
             if (number > 0)
                 startRow = number;
 
-            int endY = this.y + (this.rows * cellHeight);
-            int endClipY = g.getClipY() + g.getClipHeight();
-            number = (endY - endClipY) / cellHeight;
+            int endY = this.y + (this.rows * cellH);
+            int endClipY = clipY + g.getClipHeight();
+            number = (endY - endClipY) / cellH;
             if (number > 0)
                 endRow -= number;
 
-            int tileIndex = 0;
-            int ty = this.y + (startRow * cellHeight);
-            for (int row = startRow; row < endRow; row++, ty += cellHeight) {
-                int tx = this.x + (startColumn * cellWidth);
-                for (int column = startColumn; column < endColumn; column++, tx += cellWidth) {
-                    tileIndex = cellMatrix[row][column];
+            Image src = this.sourceImage;
+            int tCols = this.tileCols;
+            int startX = this.x + (startColumn * cellW);
+            int ty = this.y + (startRow * cellH);
+            for (int row = startRow; row < endRow; row++, ty += cellH) {
+                int[] rowCells = cellMatrix[row];
+                int tx = startX;
+                for (int column = startColumn; column < endColumn; column++, tx += cellW) {
+                    int tileIndex = rowCells[column];
                     if (tileIndex == 0)
                         continue;
-                    else if (tileIndex < 0)
-                        tileIndex = getAnimatedTile(tileIndex);
-                    g.drawRegion(sourceImage, tileSetX[tileIndex], tileSetY[tileIndex], cellWidth, cellHeight, Sprite.TRANS_NONE, tx, ty, Graphics.TOP | Graphics.LEFT);
+                    if (tileIndex < 0) {
+                        tileIndex = anim_to_static[-tileIndex];
+                        if (tileIndex == 0)
+                            continue;
+                    }
+                    int idx = tileIndex - 1;
+                    int sx = (idx % tCols) * cellW;
+                    int sy = (idx / tCols) * cellH;
+                    g.drawRegion(src, sx, sy, cellW, cellH, Sprite.TRANS_NONE, tx, ty, Graphics.TOP | Graphics.LEFT);
                 }
             }
         }
@@ -193,14 +206,10 @@ public class TiledLayer extends Layer {
         cellWidth = tileWidth;
         cellHeight = tileHeight;
 
-        int imageW = image.getWidth();
-        int imageH = image.getHeight();
-
         sourceImage = image;
 
         numberOfTiles = noOfFrames;
-        tileSetX = new int[numberOfTiles];
-        tileSetY = new int[numberOfTiles];
+        tileCols = image.getWidth() / tileWidth;
 
         if (!maintainIndices) {
             for (rows = 0; rows < cellMatrix.length; rows++) {
@@ -209,16 +218,6 @@ public class TiledLayer extends Layer {
                     cellMatrix[rows][columns] = 0;
             }
             anim_to_static = null;
-        }
-
-        int currentTile = 1;
-
-        for (int locY = 0; locY < imageH; locY += tileHeight) {
-            for (int locX = 0; locX < imageW; locX += tileWidth) {
-                tileSetX[currentTile] = locX;
-                tileSetY[currentTile] = locY;
-                currentTile++;
-            }
         }
     }
 }

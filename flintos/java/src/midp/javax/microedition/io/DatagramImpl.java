@@ -75,6 +75,11 @@ class DatagramImpl implements Datagram {
         this.port = ref.port;
     }
 
+    void setAddress(InetAddress addr, int port) {
+        this.address = addr;
+        this.port = port;
+    }
+
     InetAddress getInetAddress() {
         return address;
     }
@@ -154,8 +159,13 @@ class DatagramImpl implements Datagram {
     }
 
     public void writeShort(int v) throws IOException {
-        write((v >>> 8) & 0xFF);
-        write(v & 0xFF);
+        ensureWriteSpace(2);
+        byte[] buf = buffer;
+        int pos = writePos;
+        buf[pos++] = (byte)(v >>> 8);
+        buf[pos++] = (byte)v;
+        writePos = pos;
+        advanceLength();
     }
 
     public void writeChar(int v) throws IOException {
@@ -163,15 +173,31 @@ class DatagramImpl implements Datagram {
     }
 
     public void writeInt(int v) throws IOException {
-        write((v >>> 24) & 0xFF);
-        write((v >>> 16) & 0xFF);
-        write((v >>> 8)  & 0xFF);
-        write(v & 0xFF);
+        ensureWriteSpace(4);
+        byte[] buf = buffer;
+        int pos = writePos;
+        buf[pos++] = (byte)(v >>> 24);
+        buf[pos++] = (byte)(v >>> 16);
+        buf[pos++] = (byte)(v >>> 8);
+        buf[pos++] = (byte)v;
+        writePos = pos;
+        advanceLength();
     }
 
     public void writeLong(long v) throws IOException {
-        writeInt((int)(v >>> 32));
-        writeInt((int)v);
+        ensureWriteSpace(8);
+        byte[] buf = buffer;
+        int pos = writePos;
+        buf[pos++] = (byte)(v >>> 56);
+        buf[pos++] = (byte)(v >>> 48);
+        buf[pos++] = (byte)(v >>> 40);
+        buf[pos++] = (byte)(v >>> 32);
+        buf[pos++] = (byte)(v >>> 24);
+        buf[pos++] = (byte)(v >>> 16);
+        buf[pos++] = (byte)(v >>> 8);
+        buf[pos++] = (byte)v;
+        writePos = pos;
+        advanceLength();
     }
 
     public void writeFloat(float v) throws IOException {
@@ -184,14 +210,27 @@ class DatagramImpl implements Datagram {
 
     public void writeBytes(String s) throws IOException {
         int len = s.length();
+        ensureWriteSpace(len);
+        byte[] buf = buffer;
+        int pos = writePos;
         for (int i = 0; i < len; ++i)
-            write((byte)s.charAt(i));
+            buf[pos++] = (byte)s.charAt(i);
+        writePos = pos;
+        advanceLength();
     }
 
     public void writeChars(String s) throws IOException {
         int len = s.length();
-        for (int i = 0; i < len; ++i)
-            writeChar(s.charAt(i));
+        ensureWriteSpace(len * 2);
+        byte[] buf = buffer;
+        int pos = writePos;
+        for (int i = 0; i < len; ++i) {
+            int c = s.charAt(i);
+            buf[pos++] = (byte)(c >>> 8);
+            buf[pos++] = (byte)c;
+        }
+        writePos = pos;
+        advanceLength();
     }
 
     public void writeUTF(String s) throws IOException {
@@ -208,23 +247,28 @@ class DatagramImpl implements Datagram {
         if (utflen > 65535)
             throw new UTFDataFormatException("String too long for writeUTF: " + utflen);
 
-        writeShort(utflen);
+        ensureWriteSpace(2 + utflen);
+        byte[] buf = buffer;
+        int pos = writePos;
+        buf[pos++] = (byte)(utflen >>> 8);
+        buf[pos++] = (byte)utflen;
 
         for (int i = 0; i < strlen; ++i) {
             int c = s.charAt(i);
-            if (c >= 0x0001 && c <= 0x007F) {
-                write(c);
-            }
+            if (c >= 0x0001 && c <= 0x007F)
+                buf[pos++] = (byte)c;
             else if (c > 0x07FF) {
-                write(0xE0 | ((c >> 12) & 0x0F));
-                write(0x80 | ((c >> 6) & 0x3F));
-                write(0x80 | (c & 0x3F));
+                buf[pos++] = (byte)(0xE0 | ((c >> 12) & 0x0F));
+                buf[pos++] = (byte)(0x80 | ((c >> 6) & 0x3F));
+                buf[pos++] = (byte)(0x80 | (c & 0x3F));
             }
             else {
-                write(0xC0 | ((c >> 6) & 0x1F));
-                write(0x80 | (c & 0x3F));
+                buf[pos++] = (byte)(0xC0 | ((c >> 6) & 0x1F));
+                buf[pos++] = (byte)(0x80 | (c & 0x3F));
             }
         }
+        writePos = pos;
+        advanceLength();
     }
 
     private void ensureWriteSpace(int n) throws IOException {
@@ -256,9 +300,13 @@ class DatagramImpl implements Datagram {
     }
 
     public int readUnsignedShort() throws IOException {
-        int b1 = readUnsignedByte();
-        int b2 = readUnsignedByte();
-        return (b1 << 8) | b2;
+        if (readPos > length - 2)
+            throw new EOFException();
+        byte[] buf = buffer;
+        int pos = readPos;
+        int v = ((buf[pos] & 0xFF) << 8) | (buf[pos + 1] & 0xFF);
+        readPos = pos + 2;
+        return v;
     }
 
     public char readChar() throws IOException {
@@ -266,16 +314,23 @@ class DatagramImpl implements Datagram {
     }
 
     public int readInt() throws IOException {
-        int b1 = readUnsignedByte();
-        int b2 = readUnsignedByte();
-        int b3 = readUnsignedByte();
-        int b4 = readUnsignedByte();
-        return (b1 << 24) | (b2 << 16) | (b3 << 8) | b4;
+        if (readPos > length - 4)
+            throw new EOFException();
+        byte[] buf = buffer;
+        int pos = readPos;
+        int v = ((buf[pos] & 0xFF) << 24) | ((buf[pos + 1] & 0xFF) << 16) | ((buf[pos + 2] & 0xFF) << 8) | (buf[pos + 3] & 0xFF);
+        readPos = pos + 4;
+        return v;
     }
 
     public long readLong() throws IOException {
-        long hi = readInt() & 0xFFFFFFFFL;
-        long lo = readInt() & 0xFFFFFFFFL;
+        if (readPos > length - 8)
+            throw new EOFException();
+        byte[] buf = buffer;
+        int pos = readPos;
+        long hi = (((buf[pos] & 0xFF) << 24) | ((buf[pos + 1] & 0xFF) << 16) | ((buf[pos + 2] & 0xFF) << 8) | (buf[pos + 3] & 0xFF)) & 0xFFFFFFFFL;
+        long lo = (((buf[pos + 4] & 0xFF) << 24) | ((buf[pos + 5] & 0xFF) << 16) | ((buf[pos + 6] & 0xFF) << 8) | (buf[pos + 7] & 0xFF)) & 0xFFFFFFFFL;
+        readPos = pos + 8;
         return (hi << 32) | lo;
     }
 

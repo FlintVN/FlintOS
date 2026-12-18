@@ -26,11 +26,11 @@ public class RecordStore {
 
     private static final class Slot {
         int id;
-        long offset;
+        int offset;
         int capacity;
         int length;
 
-        Slot(int id, long offset, int capacity, int length) {
+        Slot(int id, int offset, int capacity, int length) {
             this.id = id;
             this.offset = offset;
             this.capacity = capacity;
@@ -48,7 +48,7 @@ public class RecordStore {
     private long lastModified;
     private int authMode;
     private boolean writable;
-    private long fileEnd;
+    private int fileEnd;
 
     private final Hashtable<Integer, Slot> records = new Hashtable<>();
     private final Vector<Slot> freeSlots = new Vector<>();
@@ -184,7 +184,7 @@ public class RecordStore {
 
     public synchronized int getSize() throws RecordStoreNotOpenException {
         checkOpen();
-        return (int)fileEnd;
+        return fileEnd;
     }
 
     public synchronized int getSizeAvailable() throws RecordStoreNotOpenException {
@@ -377,14 +377,14 @@ public class RecordStore {
             if (authMode != AUTHMODE_ANY)
                 authMode = AUTHMODE_PRIVATE;
 
-            long pos = HEADER_SIZE;
-            while (pos + SLOT_HEADER_SIZE <= len) {
+            int pos = HEADER_SIZE;
+            while (pos <= len - SLOT_HEADER_SIZE) {
                 f.seek(pos);
                 int id = f.readInt();
                 int capacity = f.readInt();
                 int length = f.readInt();
-                if (capacity < 0 || length < 0 || length > capacity || pos + SLOT_HEADER_SIZE + capacity > len)
-                    break;  /* Broken tail (e.g. interrupted write) */
+                if (capacity < 0 || length < 0 || length > capacity || pos > len - SLOT_HEADER_SIZE - capacity)
+                    break;
 
                 Slot slot = new Slot(id, pos, capacity, length);
                 if (id > 0) {
@@ -426,17 +426,15 @@ public class RecordStore {
     }
 
     private void writeHeader(RandomAccessFile f) throws IOException {
-        byte[] buf = new byte[HEADER_SIZE];
-        putInt(buf, 0, MAGIC);
-        putInt(buf, 4, FORMAT_VERSION);
-        putInt(buf, 8, version);
-        putInt(buf, 12, nextId);
-        putInt(buf, 16, (int)(lastModified >>> 32));
-        putInt(buf, 20, (int)lastModified);
-        buf[24] = (byte)authMode;
-        buf[25] = (byte)(writable ? 1 : 0);
         f.seek(0);
-        f.write(buf, 0, HEADER_SIZE);
+        f.writeInt(MAGIC);
+        f.writeInt(FORMAT_VERSION);
+        f.writeInt(version);
+        f.writeInt(nextId);
+        f.writeInt((int)(lastModified >>> 32));
+        f.writeInt((int)lastModified);
+        f.writeByte(authMode);
+        f.writeByte((writable ? 1 : 0));
     }
 
     private void touch(RandomAccessFile f) throws IOException {
@@ -462,23 +460,21 @@ public class RecordStore {
             return best;
         }
 
-        long end = fileEnd + SLOT_HEADER_SIZE + size;
+        long end = (long)fileEnd + SLOT_HEADER_SIZE + size;
         if (end > MAX_STORE_SIZE)
             throw new RecordStoreFullException("Record store is full: " + name);
         Slot slot = new Slot(0, fileEnd, size, 0);
-        fileEnd = end;
+        fileEnd = (int)end;
         return slot;
     }
 
     private static void writeSlot(RandomAccessFile f, Slot slot, byte[] data, int offset) throws IOException {
-        byte[] buf = new byte[SLOT_HEADER_SIZE + slot.length];
-        putInt(buf, 0, slot.id);
-        putInt(buf, 4, slot.capacity);
-        putInt(buf, 8, slot.length);
-        if (slot.length > 0)
-            System.arraycopy(data, offset, buf, SLOT_HEADER_SIZE, slot.length);
         f.seek(slot.offset);
-        f.write(buf, 0, buf.length);
+        f.writeInt(slot.id);
+        f.writeInt(slot.capacity);
+        f.writeInt(slot.length);
+        if (slot.length > 0)
+            f.write(data, offset, slot.length);
         long slotEnd = slot.offset + SLOT_HEADER_SIZE + slot.capacity;
         if (f.length() < slotEnd)
             f.setLength(slotEnd);
@@ -492,13 +488,6 @@ public class RecordStore {
         catch (IOException e) {
             throw toRecordStoreException(e);
         }
-    }
-
-    private static void putInt(byte[] buf, int off, int v) {
-        buf[off] = (byte)(v >>> 24);
-        buf[off + 1] = (byte)(v >>> 16);
-        buf[off + 2] = (byte)(v >>> 8);
-        buf[off + 3] = (byte)v;
     }
 
     private void checkOpen() throws RecordStoreNotOpenException {

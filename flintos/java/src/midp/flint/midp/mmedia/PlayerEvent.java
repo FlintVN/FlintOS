@@ -3,80 +3,64 @@ package flint.midp.mmedia;
 import javax.microedition.media.Player;
 import javax.microedition.media.PlayerListener;
 
-final class PlayerEvent implements Runnable {
-    private static final class Item {
-        Player player;
-        PlayerListener[] listeners;
-        String event;
-        Object data;
-        Item next;
-    }
+import flint.midp.events.Event;
+import flint.midp.events.EventListener;
+import flint.midp.events.EventQueue;
+import flint.midp.events.EventTypes;
 
-    private static PlayerEvent instance;
+final class PlayerEvent extends Event implements EventListener {
+    private static volatile PlayerEvent listener;
 
-    private final Object lock = new Object();
-    private Item head;
-    private Item tail;
+    private final Player player;
+    private final PlayerListener[] listeners;
+    private final String event;
+    private final Object data;
 
     private PlayerEvent() {
+        super(0);
+        this.player = null;
+        this.listeners = null;
+        this.event = null;
+        this.data = null;
+    }
 
+    private PlayerEvent(Player player, PlayerListener[] listeners, String event, Object data) {
+        super(EventTypes.MMAPI_EVENT);
+        this.player = player;
+        this.listeners = listeners;
+        this.event = event;
+        this.data = data;
     }
 
     static void post(Player player, PlayerListener[] listeners, String event, Object data) {
         if (listeners == null || listeners.length == 0)
             return;
-        PlayerEvent d = instance;
-        if (d == null) {
+        EventQueue eq = EventQueue.getEventQueue();
+        if (listener == null) {
             synchronized (PlayerEvent.class) {
-                if (instance == null) {
-                    instance = new PlayerEvent();
-                    Thread t = new Thread(instance, null, 1024);
-                    t.setDaemon(true);
-                    t.start();
+                if (listener == null) {
+                    PlayerEvent l = new PlayerEvent();
+                    eq.registerEventListener(EventTypes.MMAPI_EVENT, l);
+                    listener = l;
                 }
-                d = instance;
             }
         }
-        Item item = new Item();
-        item.player = player;
-        item.listeners = listeners;
-        item.event = event;
-        item.data = data;
-        synchronized (d.lock) {
-            if (d.tail != null)
-                d.tail.next = item;
-            else
-                d.head = item;
-            d.tail = item;
-            d.lock.notifyAll();
-        }
+        eq.post(new PlayerEvent(player, listeners, event, data));
     }
 
-    public void run() {
-        for (;;) {
-            Item item;
-            synchronized (lock) {
-                while (head == null) {
-                    try {
-                        lock.wait();
-                    }
-                    catch (InterruptedException e) {
+    public boolean preprocess(Event event, Event waitingEvent) {
+        return true;
+    }
 
-                    }
-                }
-                item = head;
-                head = item.next;
-                if (head == null)
-                    tail = null;
+    public void process(Event event) {
+        PlayerEvent pe = (PlayerEvent)event;
+        for (int i = 0; i < pe.listeners.length; i++) {
+            try {
+                pe.listeners[i].playerUpdate(pe.player, pe.event, pe.data);
             }
-            for (int i = 0; i < item.listeners.length; i++) {
-                try {
-                    item.listeners[i].playerUpdate(item.player, item.event, item.data);
-                }
-                catch (Throwable t) {
-                    if (!(t instanceof OutOfMemoryError))
-                        t.printStackTrace();
-                }
+            catch (Throwable t) {
+                if (!(t instanceof OutOfMemoryError))
+                    t.printStackTrace();
             }
         }
     }

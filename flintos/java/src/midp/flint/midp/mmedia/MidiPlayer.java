@@ -20,7 +20,7 @@ public final class MidiPlayer implements Player, VolumeControl, MIDIControl, Tem
     private static final String CONTENT_TYPE = "audio/midi";
     private static final String CONTROL_PACKAGE = "javax.microedition.media.control.";
 
-    private static final int SAMPLE_RATE = 44100;
+    private static final int SAMPLE_RATE = 22050;
     private static final int BUF_SAMPLES = 512;
     private static final int TAIL_SAMPLES = SAMPLE_RATE;
     private static final int GRANULE = 16;
@@ -63,10 +63,10 @@ public final class MidiPlayer implements Player, VolumeControl, MIDIControl, Tem
     private int tempo = 500000;
     private boolean seqFresh = true;
 
-    private final int[] chProgram = new int[16];
-    private final int[] chBankMsb = new int[16];
-    private final int[] chBankLsb = new int[16];
-    private final int[] chVolume = new int[16];
+    private final byte[] chProgram = new byte[16];
+    private final byte[] chBankMsb = new byte[16];
+    private final byte[] chBankLsb = new byte[16];
+    private final byte[] chVolume = new byte[16];
 
     private MidiSynth synth;
     private AudioTrack track;
@@ -233,6 +233,11 @@ public final class MidiPlayer implements Player, VolumeControl, MIDIControl, Tem
             waitForThread();
             closeStream();
             releaseSynth();
+            trkStart = null;
+            trkEnd = null;
+            trkPos = null;
+            trkStatus = null;
+            trkTick = null;
             track = null;
             data = null;
             state = CLOSED;
@@ -424,7 +429,7 @@ public final class MidiPlayer implements Player, VolumeControl, MIDIControl, Tem
         checkChannel(channel);
         synchronized (lock) {
             checkMidi();
-            return new int[] { (chBankMsb[channel] << 7) | chBankLsb[channel], chProgram[channel] };
+            return new int[] { ((chBankMsb[channel] & 0x7F) << 7) | (chBankLsb[channel] & 0x7F), chProgram[channel] & 0x7F };
         }
     }
 
@@ -581,7 +586,7 @@ public final class MidiPlayer implements Player, VolumeControl, MIDIControl, Tem
         switch (status & 0xF0) {
             case 0xB0: {
                 int ctrl = (msg >> 8) & 0x7F;
-                int val = (msg >> 16) & 0x7F;
+                byte val = (byte)((msg >> 16) & 0x7F);
                 if (ctrl == 0)
                     chBankMsb[ch] = val;
                 else if (ctrl == 32)
@@ -591,7 +596,7 @@ public final class MidiPlayer implements Player, VolumeControl, MIDIControl, Tem
                 break;
             }
             case 0xC0:
-                chProgram[ch] = (msg >> 8) & 0x7F;
+                chProgram[ch] = (byte)((msg >> 8) & 0x7F);
                 break;
             case 0xF0:
                 if (status == 0xFF)
@@ -772,6 +777,9 @@ public final class MidiPlayer implements Player, VolumeControl, MIDIControl, Tem
     private void playLoop(MidiSynth s, AudioTrack t) {
         final byte[] buf = new byte[BUF_SAMPLES * 2];
         boolean restart = false;
+        int tr = -1;
+        long evSample = -1;
+        boolean evValid = false;
 
         while (true) {
             long seek;
@@ -787,23 +795,35 @@ public final class MidiPlayer implements Player, VolumeControl, MIDIControl, Tem
                 r = rate;
             }
 
-            if (seek >= 0)
+            if (seek >= 0) {
                 doSeek(s, seek);
-            else if (restart)
+                evValid = false;
+            }
+            else if (restart) {
                 rewind(s);
+                evValid = false;
+            }
             restart = false;
 
-            long evSample = -1;
-            int tr;
-            while ((tr = nextTrack()) >= 0) {
-                evSample = usToSample(tickToUs(trkTick[tr]));
-                if (evSample > songSample + GRANULE)
-                    break;
-                processEvent(tr, MODE_PLAY, s);
+            if (!evValid || (tr >= 0 && evSample <= songSample + GRANULE)) {
+                while (true) {
+                    if (!evValid) {
+                        tr = nextTrack();
+                        if (tr < 0)
+                            break;
+                        evSample = usToSample(tickToUs(trkTick[tr]));
+                        evValid = true;
+                    }
+                    if (evSample > songSample + GRANULE)
+                        break;
+                    processEvent(tr, MODE_PLAY, s);
+                    evValid = false;
+                }
             }
 
             if (newTempo > 0) {
                 applyTempo(newTempo);
+                evValid = false;
                 continue;
             }
 
@@ -832,7 +852,7 @@ public final class MidiPlayer implements Player, VolumeControl, MIDIControl, Tem
                 return;
             }
 
-            long n = ((evSample - songSample) * NORMAL_RATE + r - 1) / r;
+            long n = (r == NORMAL_RATE) ? (evSample - songSample) : (((evSample - songSample) * NORMAL_RATE + r - 1) / r);
             if (n > BUF_SAMPLES)
                 n = BUF_SAMPLES;
             else if (n < 1)
@@ -841,9 +861,13 @@ public final class MidiPlayer implements Player, VolumeControl, MIDIControl, Tem
 
             s.render(buf, 0, len);
             synchronized (lock) {
-                songAcc += n * r;
-                songSample += songAcc / NORMAL_RATE;
-                songAcc %= NORMAL_RATE;
+                if (r == NORMAL_RATE && songAcc == 0)
+                    songSample += n;
+                else {
+                    songAcc += n * r;
+                    songSample += songAcc / NORMAL_RATE;
+                    songAcc %= NORMAL_RATE;
+                }
             }
             t.write(buf, 0, len);
         }
@@ -1179,11 +1203,14 @@ public final class MidiPlayer implements Player, VolumeControl, MIDIControl, Tem
     }
 
     private static byte[] readAll(InputStream in) throws IOException {
-        byte[] buf = new byte[4096];
+        int initLen = in.available();
+        if (initLen <= 16)
+            initLen = 2048;
+        byte[] buf = new byte[initLen];
         int n = 0;
         while (true) {
             if (n == buf.length) {
-                byte[] b = new byte[buf.length * 2];
+                byte[] b = new byte[buf.length + Math.max(2048, buf.length >> 1)];
                 System.arraycopy(buf, 0, b, 0, n);
                 buf = b;
             }
@@ -1192,6 +1219,8 @@ public final class MidiPlayer implements Player, VolumeControl, MIDIControl, Tem
                 break;
             n += r;
         }
+        if (n == buf.length)
+            return buf;
         byte[] out = new byte[n];
         System.arraycopy(buf, 0, out, 0, n);
         return out;
