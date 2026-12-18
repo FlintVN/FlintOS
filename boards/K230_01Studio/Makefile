@@ -10,6 +10,8 @@
 #   K230_SDK_MPP      - k230_sdk/src/big/mpp (MPP headers)
 #   K230_MPP_LIB      - MPP user libraries matching the board runtime
 #                       (k230_canmv/k230_sdk_overlay/src/big/mpp/userapps/lib)
+#   K230_VG_LITE_INC  - rtsmart_hal/components/vg_lite of k230_rtos_sdk
+#   K230_VG_LITE_LIB  - the rtsmart_hal lib directory of a k230_rtos_sdk build
 #   TOOLCHAIN_DIR     - optional, defaults to ~/.kendryte/k230_toolchains/...
 
 ROOT_DIR := $(abspath ../..)
@@ -33,17 +35,18 @@ else
     CXX     := $(CROSS_COMPILE)g++
     STRIP   := $(CROSS_COMPILE)strip
     ifneq ($(MAKECMDGOALS),clean)
-        $(foreach v,K230_SDK_MPP K230_MPP_LIB,\
+        $(foreach v,K230_SDK_MPP K230_MPP_LIB K230_VG_LITE_INC K230_VG_LITE_LIB,\
             $(if $($(v)),,$(error $(v) is not set; see the top of this Makefile)))
     endif
-    ARCH_FLAGS := -march=rv64imafdcv -mabi=lp64d -mcmodel=medany -Os -DK230_USE_MPP=1 \
+    ARCH_FLAGS := -march=rv64imafdcv -mabi=lp64d -mcmodel=medany -Os -DK230_USE_MPP=1 -DFLINT_GFX_VG_LITE=1 \
                   -I$(K230_SDK_MPP)/include \
                   -I$(K230_SDK_MPP)/include/comm \
                   -I$(K230_SDK_MPP)/include/ioctl \
-                  -I$(K230_SDK_MPP)/userapps/api
+                  -I$(K230_SDK_MPP)/userapps/api \
+                  -I$(K230_VG_LITE_INC)
     LDFLAGS    := -T link.lds -n --static \
-                  -L$(K230_MPP_LIB) \
-                  -Wl,--start-group -lvo -lconnector -lvb -lsys -lhal -lbinder -loslayer -lcommon -lcmd_buffer -lbuffer_management -ldma -lswitch -lpm -Wl,--end-group \
+                  -L$(K230_MPP_LIB) -L$(K230_VG_LITE_LIB) \
+                  -Wl,--start-group -lvo -lconnector -lvb -lsys -lhal -lbinder -loslayer -lcommon -lcmd_buffer -lbuffer_management -ldma -lswitch -lpm -lvg_lite -Wl,--end-group \
                   -lpthread -latomic -lm -Wl,--gc-sections
     TARGET     := build/flintos_k230.elf
     BUILD_DIR  := build/obj_k230
@@ -170,6 +173,10 @@ CXX_SRCS := \
 	$(ROOT_DIR)/flintos/native/src/flintos_native_native_event_receiver.cpp \
 	$(ROOT_DIR)/flintos/native/src/flintos_native_flint_os.cpp \
 	$(ROOT_DIR)/flintos/native/src/flintos_native_native_event.cpp
+
+ifneq ($(HOST),1)
+CXX_SRCS += main/src/k230_vg_lite_graphics.cpp
+endif
 
 C_OBJS   := $(patsubst $(ROOT_DIR)/%.c,$(BUILD_DIR)/root/%.o,$(C_SRCS))
 CXX_OBJS := $(patsubst main/%.cpp,$(BUILD_DIR)/board/%.o,$(filter main/%.cpp,$(CXX_SRCS))) \
