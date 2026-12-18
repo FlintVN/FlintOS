@@ -66,7 +66,7 @@ public class EditText extends PanelView implements FrameCallback {
                 cursorStartTime = frameTimeMillis;
                 invalidateVisual();
             }
-            ui.postFrameCallback(this);
+            FlintUI.postFrameCallback(this);
         }
         else
             cursorStatus = 0;
@@ -137,10 +137,8 @@ public class EditText extends PanelView implements FrameCallback {
         if (ui != null) {
             if (focused) {
                 ui.showKeyboard();
-                if (cursorStatus == 0)
-                    ui.postFrameCallback(this);
+                cursorStartTime = cursorStatus == 0 ? FlintUI.postFrameCallback(this) : (int)System.currentTimeMillis();
                 cursorStatus = 1;
-                cursorStartTime = (int)System.currentTimeMillis();
             }
             else
                 ui.hideKeyboard();
