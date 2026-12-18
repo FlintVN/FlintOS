@@ -11,6 +11,7 @@
 #include "flintos_audio_service.h"
 #include "flintos_input_service.h"
 #include "flintos_display_service.h"
+#include "flint_gfx_hooks.h"
 
 static FProcess *homeApp = NULL;
 static FProcess *allowForeground = NULL;
@@ -25,6 +26,7 @@ static const FEvent backgroundEvent = {.type = BACKGROUND_EVENT, .data = {0}};
 static uint32_t keyLocked = 0;
 
 extern char *getNextValue(char *value, char seperator, uint32_t *len);
+
 
 static void flintTerminated(Flint *flint) {
     FProcess *process = (FProcess *)flint;
@@ -43,6 +45,7 @@ static void flintTerminated(Flint *flint) {
     }
 
     processList.remove(process);
+    if (FlintGfxReleaseProcess) FlintGfxReleaseProcess((void *)flint);
     process->freeAll();
     FosDbg::getInstance()->removeTarget(flint);
     FlintAPI::System::free(process);

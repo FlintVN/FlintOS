@@ -17,6 +17,12 @@ public:
         int32_t width;
         int32_t height;
         uint8_t *buffer;
+        /* Optional complete frame for direct scanout; physAddr == 0 means
+         * the HAL must consume the Java buffer through write(). */
+        uint64_t physAddr;
+        uint8_t *virtAddr;
+        uint32_t stride;
+        uint8_t bpp;
     } Surface;
 
     static void mainTask(void);

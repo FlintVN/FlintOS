@@ -8,17 +8,23 @@ public class Display {
     private byte[] buffer;
     private Graphics g;
 
+    static {
+        Graphics.configure(getBytesPerPixel());
+    }
+
     public Display(int width, int height) {
         if (width < 0 || height < 0)
             throw new IllegalArgumentException("width and height must be non-negative: width=" + width + ", height=" + height);
         this.width = width;
         this.height = height;
-        this.buffer = new byte[width * height * 2];
+        this.buffer = new byte[width * height * getBytesPerPixel()];
     }
 
     public static native int getPrimaryWidth();
 
     public static native int getPrimaryHeight();
+
+    public static native int getBytesPerPixel();
 
     public static native boolean isForeground();
 

@@ -66,11 +66,11 @@ public class Display {
     }
 
     public int numColors() {
-        return 65536;
+        return flint.media.Display.getBytesPerPixel() >= 3 ? 16777216 : 65536;
     }
 
     public int numAlphaLevels() {
-        return 1;
+        return flint.media.Display.getBytesPerPixel() >= 3 ? 256 : 1;
     }
 
     public void callSerially(Runnable r) {

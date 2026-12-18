@@ -36,7 +36,29 @@ static void showLogo(void) {
 
     uint16_t x = (DISPLAY_WIDTH - flintosLogo.width) / 2;
     uint16_t y = (DISPLAY_HEIGHT - flintosLogo.height) / 2;
-    disp->write(x, y, flintosLogo.width, flintosLogo.height, (uint8_t *)flintosLogo.data, flintosLogo.width);
+
+    if (disp->bytesPerPixel() == 2) {
+        disp->write(x, y, flintosLogo.width, flintosLogo.height, (uint8_t *)flintosLogo.data, flintosLogo.width);
+        return;
+    }
+
+    /* The boot logo asset is big-endian RGB565; widen it for ARGB surfaces. */
+    uint32_t pixels = (uint32_t)flintosLogo.width * flintosLogo.height;
+    uint32_t *buf = (uint32_t *)FlintAPI::System::malloc(pixels * sizeof(uint32_t));
+    if (buf == NULL) return;
+    const uint16_t *src = (const uint16_t *)flintosLogo.data;
+    for (uint32_t i = 0; i < pixels; i++) {
+        uint16_t v = __builtin_bswap16(src[i]);
+        uint32_t r = (v >> 11) & 0x1F;
+        uint32_t g = (v >> 5) & 0x3F;
+        uint32_t b = v & 0x1F;
+        r = (r << 3) | (r >> 2);
+        g = (g << 2) | (g >> 4);
+        b = (b << 3) | (b >> 2);
+        buf[i] = 0xFF000000U | (r << 16) | (g << 8) | b;
+    }
+    disp->write(x, y, flintosLogo.width, flintosLogo.height, (uint8_t *)buf, flintosLogo.width);
+    FlintAPI::System::free(buf);
 }
 
 static void displayFlush(void) {
@@ -49,10 +71,21 @@ static void displayFlush(void) {
     surfaceCount--;
     displayUnlock();
 
+    /* Prefer direct scanout of the GPU shadow when the HAL supports it. */
+    if (surf.physAddr != 0 && surf.virtAddr != NULL && surf.bpp == 4) {
+        if (disp->writePhysical(
+                surf.invalid.x, surf.invalid.y,
+                surf.invalid.width, surf.invalid.height,
+                surf.physAddr, surf.virtAddr,
+                (uint16_t)(surf.stride ? surf.stride : surf.width), surf.bpp))
+            return;
+    }
+
+    uint32_t offset = (uint32_t)(surf.invalid.y * surf.width + surf.invalid.x) * disp->bytesPerPixel();
     disp->write(
         surf.invalid.x, surf.invalid.y,
         surf.invalid.width, surf.invalid.height,
-        &surf.buffer[(surf.invalid.y * surf.width + surf.invalid.x) << 1], surf.width
+        &surf.buffer[offset], surf.stride ? (uint16_t)surf.stride : (uint16_t)surf.width
     );
 }
 
@@ -95,6 +128,10 @@ static bool setSurface(DisplaySrv::Surface *surf, DisplaySrv::Surface *value) {
         surf->width = value->width;
         surf->height = value->height;
         surf->buffer = value->buffer;
+        surf->physAddr = value->physAddr;
+        surf->virtAddr = value->virtAddr;
+        surf->stride = value->stride ? value->stride : (uint32_t)value->width;
+        surf->bpp = value->bpp;
         return true;
     }
 
@@ -115,6 +152,10 @@ static void mergeSurface(DisplaySrv::Surface *surf, DisplaySrv::Surface *value) 
         surf->invalid.width = x2 - x1;
         surf->invalid.height = y2 - y1;
         surf->height = value->height;
+        surf->physAddr = value->physAddr;
+        surf->virtAddr = value->virtAddr;
+        surf->stride = value->stride ? value->stride : (uint32_t)value->width;
+        surf->bpp = value->bpp;
     }
 }
 
@@ -153,6 +194,8 @@ void DisplaySrv::present(Surface *surf) {
         surfaceHead = (surfaceHead + 1) % LENGTH(surfaces);
         if (surfaceCount < LENGTH(surfaces))
             surfaceCount++;
+        else /* full: the oldest entry was just overwritten, keep FIFO order */
+            surfaceTail = surfaceHead;
     }
     displayUnlock();
 }

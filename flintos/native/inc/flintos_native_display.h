@@ -6,6 +6,7 @@
 
 jint NativeDisplay_GetPrimaryWidth(FNIEnv *env);
 jint NativeDisplay_GetPrimaryHeight(FNIEnv *env);
+jint NativeDisplay_GetBytesPerPixel(FNIEnv *env);
 jbool NativeDisplay_IsForeground(FNIEnv *env);
 jint NativeDisplay_getBrightness(FNIEnv *env);
 jvoid NativeDisplay_SetBrightness(FNIEnv *env, jint value);
@@ -15,6 +16,7 @@ jvoid NativeDisplay_Present2(FNIEnv *env, jobject obj, jint x, jint y, jint w, j
 inline constexpr NativeMethod displayMethods[] = {
     NATIVE_METHOD("getPrimaryWidth",  "()I",     NativeDisplay_GetPrimaryWidth),
     NATIVE_METHOD("getPrimaryHeight", "()I",     NativeDisplay_GetPrimaryHeight),
+    NATIVE_METHOD("getBytesPerPixel", "()I",     NativeDisplay_GetBytesPerPixel),
     NATIVE_METHOD("isForeground",     "()Z",     NativeDisplay_IsForeground),
     NATIVE_METHOD("getBrightness",    "()I",     NativeDisplay_getBrightness),
     NATIVE_METHOD("setBrightness",    "(I)V",    NativeDisplay_SetBrightness),
