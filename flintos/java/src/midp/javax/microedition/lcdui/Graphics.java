@@ -176,18 +176,23 @@ public class Graphics {
     public void drawImage(Image img, int x, int y, int anchor) {
         if (img == null)
             return;
-        int w = img.getWidth(), h = img.getHeight();
-        x = anchorX(x, w, anchor);
-        y = anchorY(y, h, anchor);
+        if ((anchor & (RIGHT | HCENTER)) != 0)
+            x = anchorX(x, img.getWidth(), anchor);
+        if ((anchor & (BOTTOM | VCENTER)) != 0)
+            y = anchorY(y, img.getHeight(), anchor);
         fg.drawImage(img.img, x, y);
     }
 
     public void drawRegion(Image src, int sx, int sy, int sw, int sh, int transform, int dx, int dy, int anchor) {
         if (src == null)
             throw new NullPointerException();
-        boolean swap = (transform & 4) != 0;
-        dx = anchorX(dx, swap ? sh : sw, anchor);
-        dy = anchorY(dy, swap ? sw : sh, anchor);
+        if ((anchor & (RIGHT | HCENTER | BOTTOM | VCENTER)) != 0) {
+            boolean swap = (transform & 4) != 0;
+            if ((anchor & (RIGHT | HCENTER)) != 0)
+                dx = anchorX(dx, swap ? sh : sw, anchor);
+            if ((anchor & (BOTTOM | VCENTER)) != 0)
+                dy = anchorY(dy, swap ? sw : sh, anchor);
+        }
         fg.drawRegion(src.img, sx, sy, sw, sh, transform, dx, dy);
     }
 

@@ -117,48 +117,63 @@ final class RecordEnumerationImpl implements RecordEnumeration, RecordListener {
         int currentId = (ids != null && index >= 0 && index < ids.length) ? ids[index] : 0;
         int[] all = store.getRecordIds();
 
-        if (filter == null && comparator == null) {
+        if (filter == null && comparator == null)
             ids = all;
-        }
         else {
             int count = 0;
-            int[] selIds = new int[all.length];
-            byte[][] selData = new byte[all.length][];
-            for (int id : all) {
-                byte[] data;
-                try {
-                    data = store.getRecord(id);
-                }
-                catch (RecordStoreException e) {
-                    continue;
-                }
-                if (filter != null && !filter.matches(data))
-                    continue;
-                selIds[count] = id;
-                selData[count] = data;
-                count++;
-            }
-
             if (comparator != null) {
+                byte[][] selData = new byte[all.length][];
+                for (int id : all) {
+                    byte[] data;
+                    try {
+                        data = store.getRecord(id);
+                    }
+                    catch (RecordStoreException e) {
+                        continue;
+                    }
+                    if (filter != null && !filter.matches(data))
+                        continue;
+                    all[count] = id;
+                    selData[count] = data;
+                    count++;
+                }
+
                 for (int i = 1; i < count; i++) {
-                    int id = selIds[i];
+                    int id = all[i];
                     byte[] data = selData[i];
                     int j = i - 1;
                     while (j >= 0 && comparator.compare(selData[j], data) == RecordComparator.FOLLOWS) {
-                        selIds[j + 1] = selIds[j];
+                        all[j + 1] = all[j];
                         selData[j + 1] = selData[j];
                         j--;
                     }
-                    selIds[j + 1] = id;
+                    all[j + 1] = id;
                     selData[j + 1] = data;
                 }
             }
+            else {
+                for (int id : all) {
+                    byte[] data;
+                    try {
+                        data = store.getRecord(id);
+                    }
+                    catch (RecordStoreException e) {
+                        continue;
+                    }
+                    if (!filter.matches(data))
+                        continue;
+                    all[count++] = id;
+                }
+            }
 
-            ids = new int[count];
-            System.arraycopy(selIds, 0, ids, 0, count);
+            if (count == all.length)
+                ids = all;
+            else {
+                ids = new int[count];
+                System.arraycopy(all, 0, ids, 0, count);
+            }
         }
 
-        /* Try to keep the current position */
         if (index >= 0) {
             int newIndex = -1;
             for (int i = 0; i < ids.length; i++) {

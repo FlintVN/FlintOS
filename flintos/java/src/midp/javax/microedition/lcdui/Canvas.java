@@ -28,7 +28,7 @@ public abstract class Canvas extends Displayable {
     }
 
     public boolean isDoubleBuffered() {
-        return false;
+        return true;
     }
 
     public boolean hasPointerEvents() {
