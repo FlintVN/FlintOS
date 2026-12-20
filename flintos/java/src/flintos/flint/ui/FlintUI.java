@@ -153,13 +153,20 @@ public abstract class FlintUI extends View {
             case EventTypes.KEY_EVENT: {
                 keyEvent.action = event.getData(0);
                 keyEvent.keyCode = event.getData(1);
+                keyEvent.isConsumed = false;
                 View v = focusView;
                 if (v != null && v.topView != this) {
                     setFocusView(null);
                     v = null;
                 }
-                if (v != null)
-                    v.onKeyEvent(keyEvent);
+                if (v != null) {
+                    do {
+                        v.onKeyEvent(keyEvent);
+                        if (keyEvent.isConsumed)
+                            break;
+                        v = v.parent;
+                    } while (v != null);
+                }
                 else
                     onKeyEvent(keyEvent);
                 return;
@@ -173,14 +180,29 @@ public abstract class FlintUI extends View {
                     View v = (kb != null && kb.containsPoint(x, y)) ? kb : hitTest(x, y);
                     actView = v;
                     pressStartTime = (int)System.currentTimeMillis();
-                    if (v == null || v != kb)
-                        setFocusView((v != null && v.isFocusable()) ? v : null);
+                }
+                else if (action == MotionEvent.ACTION_UP) {
+                    View v = actView;
+                    if (v != null) {
+                        if (v != keyboard && v.isPressing && v.containsPoint(x, y))
+                            setFocusView(v.isFocusable() ? v : null);
+                    }
+                    else
+                        setFocusView(null);
                 }
                 if (actView != null) {
                     motionEvent.action = action;
                     motionEvent.x = x;
                     motionEvent.y = y;
-                    actView.dispatchTouchEvent(motionEvent);
+                    motionEvent.isConsumed = false;
+                    motionEvent.clickConsumed = false;
+                    View v = actView;
+                    do {
+                        v.dispatchTouchEvent(motionEvent);
+                        if (motionEvent.isConsumed)
+                            break;
+                        v = v.parent;
+                    } while (v != null);
                 }
                 if (action == MotionEvent.ACTION_UP)
                     actView = null;

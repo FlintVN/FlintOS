@@ -1,11 +1,16 @@
 package flint.system;
 
-public class NativeEvent extends Event {
+public class NativeEvent {
+    private int type;
     private int[] data;
 
     public NativeEvent() {
-        super(0);
+        type = 0;
         data = new int[4];
+    }
+
+    public int getType() {
+        return type;
     }
 
     public int getData(int index) {

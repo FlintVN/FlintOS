@@ -2,7 +2,7 @@ package flint.ui;
 
 import flint.system.FlintOS;
 
-public class KeyEvent {
+public class KeyEvent extends Event {
     public static final int ACTION_DOWN = 1;
     public static final int ACTION_UP = 2;
 

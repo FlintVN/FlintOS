@@ -153,9 +153,11 @@ public class EditText extends PanelView implements FrameCallback {
         switch (keyCode) {
             case KeyEvent.KEYCODE_SHIFT_LEFT:
                 shiftLeft = down;
+                event.consumed();
                 return;
             case KeyEvent.KEYCODE_SHIFT_RIGHT:
                 shiftRight = down;
+                event.consumed();
                 return;
         }
         if (!down) return;
@@ -175,32 +177,41 @@ public class EditText extends PanelView implements FrameCallback {
                     cursorPos--;
                     editText(text.substring(0, cursorPos) + text.substring(cursorPos + 1));
                 }
+                event.consumed();
                 return;
             case KeyEvent.KEYCODE_FORWARD_DEL:
                 if (cursorPos < len)
                     editText(text.substring(0, cursorPos) + text.substring(cursorPos + 1));
+                event.consumed();
                 return;
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 if (cursorPos > 0)
                     setCursor(cursorPos - 1);
+                event.consumed();
                 return;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 if (cursorPos < len)
                     setCursor(cursorPos + 1);
+                event.consumed();
                 return;
             case KeyEvent.KEYCODE_MOVE_HOME:
                 setCursor(0);
+                event.consumed();
                 return;
             case KeyEvent.KEYCODE_MOVE_END:
                 setCursor(len);
+                event.consumed();
                 return;
         }
 
         char c = toChar(keyCode, shiftLeft || shiftRight, FlintOS.isKeyLocked(KeyEvent.KEYCODE_CAPS_LOCK));
-        if (c != 0 && len < maxLength) {
-            String s = text != null ? text : "";
-            cursorPos++;
-            editText(s.substring(0, cursorPos - 1) + c + s.substring(cursorPos - 1));
+        if (c != 0) {
+            if (len < maxLength) {
+                String s = text != null ? text : "";
+                cursorPos++;
+                editText(s.substring(0, cursorPos - 1) + c + s.substring(cursorPos - 1));
+            }
+            event.consumed();
         }
     }
 

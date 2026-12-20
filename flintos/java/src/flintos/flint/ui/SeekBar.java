@@ -83,11 +83,6 @@ public class SeekBar extends View {
     }
 
     @Override
-    protected boolean manipulationMode() {
-        return true;
-    }
-
-    @Override
     protected void updateActualHeight(int availableH) {
         actualHeight = THUMB_SIZE;
     }
@@ -104,6 +99,7 @@ public class SeekBar extends View {
                     if (listener != null)
                         listener.onStartTrackingTouch(this);
                     invalidateVisual();
+                    event.consumed();
                 }
                 return;
             }
@@ -116,6 +112,7 @@ public class SeekBar extends View {
                     if (listener != null)
                         listener.onStopTrackingTouch(this);
                     invalidateVisual();
+                    event.consumed();
                 }
                 return;
             }
@@ -133,6 +130,7 @@ public class SeekBar extends View {
                             listener.onProgressChanged(this, true);
                         invalidateVisual();
                     }
+                    event.consumed();
                 }
                 return;
             }
