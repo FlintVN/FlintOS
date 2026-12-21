@@ -204,7 +204,7 @@ public abstract class FlintUI extends View {
                         v = v.parent;
                     } while (v != null);
                 }
-                if (action == MotionEvent.ACTION_UP)
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)
                     actView = null;
                 return;
             }
@@ -222,6 +222,19 @@ public abstract class FlintUI extends View {
                 return;
             }
             case EventTypes.BACKGROUND_EVENT: {
+                if (actView != null) {
+                    motionEvent.action = MotionEvent.ACTION_CANCEL;
+                    motionEvent.isConsumed = false;
+                    motionEvent.clickConsumed = false;
+                    View v = actView;
+                    do {
+                        v.dispatchTouchEvent(motionEvent);
+                        if (motionEvent.isConsumed)
+                            break;
+                        v = v.parent;
+                    } while (v != null);
+                    actView = null;
+                }
                 onPause();
                 return;
             }

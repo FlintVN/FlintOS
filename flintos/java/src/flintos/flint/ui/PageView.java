@@ -210,7 +210,8 @@ public class PageView extends GroupView {
                 event.consumed();
                 return;
             }
-            case MotionEvent.ACTION_UP: {
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
                 isPressed = false;
                 if (scrolling) {
                     int size = pageSize();

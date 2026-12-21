@@ -119,16 +119,27 @@ public class CheckBox extends View {
                 return;
             }
             case MotionEvent.ACTION_UP: {
-                animStatus = true;
-                isReleased = true;
-                startTime = (int)System.currentTimeMillis();
-                if (isPressing && containsPoint(event.x, event.y)) {
-                    checked = !checked;
-                    OnCheckedChangeListener listener = onCheckedChangeListener;
-                    if (listener != null)
-                        listener.onCheckedChanged(this, checked);
+                if (!isReleased) {
+                    animStatus = true;
+                    isReleased = true;
+                    startTime = (int)System.currentTimeMillis();
+                    if (isPressing && containsPoint(event.x, event.y)) {
+                        checked = !checked;
+                        OnCheckedChangeListener listener = onCheckedChangeListener;
+                        if (listener != null)
+                            listener.onCheckedChanged(this, checked);
+                    }
+                    invalidateVisual();
                 }
-                invalidateVisual();
+                return;
+            }
+            case MotionEvent.ACTION_CANCEL: {
+                if (!isReleased) {
+                    animStatus = true;
+                    isReleased = true;
+                    startTime = (int)System.currentTimeMillis();
+                    invalidateVisual();
+                }
                 return;
             }
         }

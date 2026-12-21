@@ -213,7 +213,8 @@ public class ScrollView extends PanelView {
                 event.consumed();
                 return;
             }
-            case MotionEvent.ACTION_UP: {
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
                 isPressed = false;
                 if (scrolling)
                     invalidate(x, y, actualWidth, actualHeight, true);

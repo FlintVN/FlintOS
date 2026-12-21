@@ -103,7 +103,8 @@ public class SeekBar extends View {
                 }
                 return;
             }
-            case MotionEvent.ACTION_UP: {
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
                 if (isPressed) {
                     isPressed = false;
                     animStatus = true;

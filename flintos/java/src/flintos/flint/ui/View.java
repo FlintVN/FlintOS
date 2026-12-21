@@ -141,10 +141,23 @@ public abstract class View {
                 return;
             }
             case MotionEvent.ACTION_MOVE: {
-                int diffX = event.x > startX ? event.x - startX : startX - event.x;
-                int diffY = event.y > startY ? event.y - startY : startY - event.y;
-                if (diffX > SCROLL_LIMIT || diffY > SCROLL_LIMIT || !containsPoint(event.x, event.y))
-                    isPressing = false;
+                if (isPressing) {
+                    int diffX = event.x > startX ? event.x - startX : startX - event.x;
+                    int diffY = event.y > startY ? event.y - startY : startY - event.y;
+                    if (diffX > SCROLL_LIMIT || diffY > SCROLL_LIMIT || !containsPoint(event.x, event.y)) {
+                        isPressing = false;
+                        if (!event.isConsumed) {
+                            int prevAction = event.action;
+                            event.action = MotionEvent.ACTION_CANCEL;
+                            onTouchEvent(event);
+                            event.action = prevAction;
+                        }
+                    }
+                }
+                return;
+            }
+            case MotionEvent.ACTION_CANCEL: {
+                isPressing = false;
                 return;
             }
         }

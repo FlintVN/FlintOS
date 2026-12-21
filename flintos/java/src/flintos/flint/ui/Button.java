@@ -124,11 +124,14 @@ public class Button extends PanelView {
                 invalidateVisual();
                 return;
             }
-            case MotionEvent.ACTION_UP: {
-                animStatus = true;
-                isReleased = true;
-                startTime = (int)System.currentTimeMillis();
-                invalidateVisual();
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
+                if (!isReleased) {
+                    animStatus = true;
+                    isReleased = true;
+                    startTime = (int)System.currentTimeMillis();
+                    invalidateVisual();
+                }
                 return;
             }
         }

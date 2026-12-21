@@ -331,6 +331,15 @@ public class VirtualKeyboard extends View implements FrameCallback {
                 }
                 return;
             }
+            case MotionEvent.ACTION_CANCEL: {
+                KeyBox k = keyPressed;
+                if (k != null) {
+                    keyPressed = null;
+                    k.isPress = false;
+                    invalidate(k.x, k.y, k.w, unitH - (KEY_MARGIN << 1), false);
+                }
+                return;
+            }
         }
     }
 
