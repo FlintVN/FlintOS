@@ -105,11 +105,12 @@ public class StackView extends GroupView {
         int contentW = getBorderThickness() << 1;
         int matchParentCount = 0;
         int matchParentIdx = -1;
+        boolean isWrap = (width == View.WRAP_CONTENT) || (width == View.MATCH_PARENT && availableW < 0);
         for (int i = 0; i < childrenCount; i++) {
             View v = children[i];
             int w = v.width;
             contentW += v.marginLeft + v.marginRight;
-            if (w >= 0 || w == View.WRAP_CONTENT || availableW < 0) {
+            if (w >= 0 || w == View.WRAP_CONTENT || isWrap) {
                 v.updateActualWidth(w);
                 contentW += v.actualWidth;
             }
@@ -118,9 +119,10 @@ public class StackView extends GroupView {
                 if (matchParentIdx < 0) matchParentIdx = i;
             }
         }
-        actualWidth = width >= 0 ? width : ((width == View.WRAP_CONTENT || availableW < 0) ? contentW : availableW);
-        if (matchParentCount > 0 && availableW >= 0) {
+        actualWidth = width >= 0 ? width : (isWrap ? contentW : availableW);
+        if (matchParentCount > 0) {
             int remaining = actualWidth - contentW;
+            if (remaining < 0) remaining = 0;
             int elementW = remaining / matchParentCount;
             int remainder = remaining % matchParentCount;
             for (; matchParentCount > 0; matchParentIdx++) {
@@ -143,26 +145,29 @@ public class StackView extends GroupView {
         int contentH = 0;
         int matchParentCount = 0;
         int matchParentIdx = -1;
+        boolean isWrap = (height == View.WRAP_CONTENT) || (height == View.MATCH_PARENT && availableH < 0);
         for (int i = 0; i < childrenCount; i++) {
             View v = children[i];
             int h = v.height;
-            if (h >= 0 || h == View.WRAP_CONTENT || availableH < 0) {
+            if (h >= 0 || h == View.WRAP_CONTENT || isWrap) {
                 v.updateActualHeight(h);
                 int tmp = v.actualHeight + v.marginTop + v.marginBottom;
                 if (tmp > contentH) contentH = tmp;
             }
-            else {
+            if (h == View.MATCH_PARENT) {
                 matchParentCount++;
                 if (matchParentIdx < 0) matchParentIdx = i;
             }
         }
         contentH += thk2;
-        actualHeight = height >= 0 ? height : ((height == View.WRAP_CONTENT || availableH < 0) ? contentH : availableH);
-        if (matchParentCount > 0 && availableH >= 0) {
+        actualHeight = height >= 0 ? height : (isWrap ? contentH : availableH);
+        if (matchParentCount > 0) {
             for (; matchParentCount > 0; matchParentIdx++) {
                 View v = children[matchParentIdx];
                 if (v.height == View.MATCH_PARENT) {
-                    v.updateActualHeight(actualHeight - thk2 - v.marginTop - v.marginBottom);
+                    int h = actualHeight - thk2 - v.marginTop - v.marginBottom;
+                    if (!isWrap || v.actualHeight < h)
+                        v.updateActualHeight(h > 0 ? h : 0);
                     matchParentCount--;
                 }
             }
@@ -174,26 +179,29 @@ public class StackView extends GroupView {
         int contentW = 0;
         int matchParentCount = 0;
         int matchParentIdx = -1;
+        boolean isWrap = (width == View.WRAP_CONTENT) || (width == View.MATCH_PARENT && availableW < 0);
         for (int i = 0; i < childrenCount; i++) {
             View v = children[i];
             int w = v.width;
-            if (w >= 0 || w == View.WRAP_CONTENT || availableW < 0) {
+            if (w >= 0 || w == View.WRAP_CONTENT || isWrap) {
                 v.updateActualWidth(w);
                 int tmp = v.actualWidth + v.marginLeft + v.marginRight;
                 if (tmp > contentW) contentW = tmp;
             }
-            else {
+            if (w == View.MATCH_PARENT) {
                 matchParentCount++;
                 if (matchParentIdx < 0) matchParentIdx = i;
             }
         }
         contentW += thk2;
-        actualWidth = width >= 0 ? width : ((width == View.WRAP_CONTENT || availableW < 0) ? contentW : availableW);
-        if (matchParentCount > 0 && availableW >= 0) {
+        actualWidth = width >= 0 ? width : (isWrap ? contentW : availableW);
+        if (matchParentCount > 0) {
             for (; matchParentCount > 0; matchParentIdx++) {
                 View v = children[matchParentIdx];
                 if (v.width == View.MATCH_PARENT) {
-                    v.updateActualWidth(actualWidth - thk2 - v.marginLeft - v.marginRight);
+                    int w = actualWidth - thk2 - v.marginLeft - v.marginRight;
+                    if (!isWrap || v.actualWidth < w)
+                        v.updateActualWidth(w > 0 ? w : 0);
                     matchParentCount--;
                 }
             }
@@ -204,11 +212,12 @@ public class StackView extends GroupView {
         int contentH = getBorderThickness() << 1;
         int matchParentCount = 0;
         int matchParentIdx = -1;
+        boolean isWrap = (height == View.WRAP_CONTENT) || (height == View.MATCH_PARENT && availableH < 0);
         for (int i = 0; i < childrenCount; i++) {
             View v = children[i];
             int h = v.height;
             contentH += v.marginTop + v.marginBottom;
-            if (h >= 0 || h == View.WRAP_CONTENT || availableH < 0) {
+            if (h >= 0 || h == View.WRAP_CONTENT || isWrap) {
                 v.updateActualHeight(h);
                 contentH += v.actualHeight;
             }
@@ -217,9 +226,10 @@ public class StackView extends GroupView {
                 if (matchParentIdx < 0) matchParentIdx = i;
             }
         }
-        actualHeight = height >= 0 ? height : ((height == View.WRAP_CONTENT || availableH < 0) ? contentH : availableH);
-        if (matchParentCount > 0 && availableH >= 0) {
+        actualHeight = height >= 0 ? height : (isWrap ? contentH : availableH);
+        if (matchParentCount > 0) {
             int remaining = actualHeight - contentH;
+            if (remaining < 0) remaining = 0;
             int elementH = remaining / matchParentCount;
             int remainder = remaining % matchParentCount;
             for (; matchParentCount > 0; matchParentIdx++) {
