@@ -14,8 +14,6 @@ public class PageView extends GroupView {
     private int offset = 0;
     private int pageIndex = -1;
 
-    private View actView;
-
     private boolean isPressed;
     private boolean scrolling;
     private int touchStart;
@@ -184,7 +182,7 @@ public class PageView extends GroupView {
             if (scrolling)
                 return this;
             View v = childrenHitTest(x, y);
-            return (v != null && v.manipulationMode()) ? v : this;
+            return (v != null) ? v : this;
         }
         return null;
     }
@@ -202,42 +200,18 @@ public class PageView extends GroupView {
     }
 
     @Override
-    protected boolean manipulationMode() {
-        return true;
-    }
-
-    @Override
-    protected void onLongClickEvent() {
-        if (actView != null) {
-            isPressing = false;
-            actView.onLongClickEvent();
-        }
-        else
-            super.onLongClickEvent();
-    }
-
-    @Override
     protected void onTouchEvent(MotionEvent event) {
         int pos = (orientation == Orientation.HORIZONTAL) ? event.x : event.y;
         switch (event.action) {
             case MotionEvent.ACTION_DOWN: {
-                if (scrolling)
-                    actView = null;
-                else {
-                    actView = childrenHitTest(event.x, event.y);
-                    if (actView != null)
-                        actView.dispatchTouchEvent(event);
-                }
                 speed = 0;
                 touchStart = pos;
                 isPressed = true;
+                event.consumed();
                 return;
             }
-            case MotionEvent.ACTION_UP: {
-                if (actView != null) {
-                    actView.dispatchTouchEvent(event);
-                    actView = null;
-                }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
                 isPressed = false;
                 if (scrolling) {
                     int size = pageSize();
@@ -264,6 +238,7 @@ public class PageView extends GroupView {
                     if (changed)
                         notifyPageChanged();
                 }
+                event.consumed();
                 return;
             }
             case MotionEvent.ACTION_MOVE: {
@@ -277,8 +252,7 @@ public class PageView extends GroupView {
                 speed = scrolling ? ((speed + diff) / 2) : diff;
                 scrolling = true;
                 invalidate(x, y, actualWidth, actualHeight, true);
-                if (actView != null)
-                    actView.dispatchTouchEvent(event);
+                event.consumed();
                 return;
             }
         }
@@ -413,7 +387,6 @@ public class PageView extends GroupView {
 
     @Override
     public void removeAllView() {
-        actView = null;
         super.removeAllView();
         boolean changed = changePageIndex(-1);
         cancelAnimation();

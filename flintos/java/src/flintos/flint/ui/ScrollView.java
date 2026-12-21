@@ -15,8 +15,6 @@ public class ScrollView extends PanelView {
     private View content;
     private int mode = 2;
 
-    private View actView;
-
     private boolean isPressed;
     private boolean scrolling;
     private int offsetX, offsetY;
@@ -196,7 +194,7 @@ public class ScrollView extends PanelView {
                 return this;
             if (content != null) {
                 View v = content.hitTest(x, y);
-                if (v != null && v.manipulationMode())
+                if (v != null)
                     return v;
             }
             return this;
@@ -205,45 +203,22 @@ public class ScrollView extends PanelView {
     }
 
     @Override
-    protected boolean manipulationMode() {
-        return true;
-    }
-
-    @Override
-    protected void onLongClickEvent() {
-        if (actView != null) {
-            isPressing = false;
-            actView.onLongClickEvent();
-        }
-        else
-            super.onLongClickEvent();
-    }
-
-    @Override
     protected void onTouchEvent(MotionEvent event) {
         switch (event.action) {
             case MotionEvent.ACTION_DOWN: {
-                if (scrolling)
-                    actView = null;
-                else if (content != null) {
-                    actView = content.hitTest(event.x, event.y);
-                    if (actView != null)
-                        actView.dispatchTouchEvent(event);
-                }
                 touchX = event.x;
                 touchY = event.y;
                 vX = vY = 0;
                 isPressed = true;
+                event.consumed();
                 return;
             }
-            case MotionEvent.ACTION_UP: {
-                if (actView != null) {
-                    actView.dispatchTouchEvent(event);
-                    actView = null;
-                }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
                 isPressed = false;
                 if (scrolling)
                     invalidate(x, y, actualWidth, actualHeight, true);
+                event.consumed();
                 return;
             }
             case MotionEvent.ACTION_MOVE: {
@@ -270,8 +245,7 @@ public class ScrollView extends PanelView {
 
                 scrolling = true;
                 invalidate(x, y, actualWidth, actualHeight, true);
-                if (actView != null)
-                    actView.dispatchTouchEvent(event);
+                event.consumed();
                 return;
             }
         }

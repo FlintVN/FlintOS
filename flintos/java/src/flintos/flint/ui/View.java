@@ -71,10 +71,6 @@ public abstract class View {
         return (containsPoint(x, y) && visible) ? this : null;
     }
 
-    protected boolean manipulationMode() {
-        return false;
-    }
-
     protected boolean isFocusable() {
         return false;
     }
@@ -122,7 +118,8 @@ public abstract class View {
     protected final void dispatchTouchEvent(MotionEvent event) {
         OnTouchListener touchListener = onTouchListener;
         if (touchListener != null) {
-            if (touchListener.onTouch(this, event))
+            touchListener.onTouch(this, event);
+            if (event.isConsumed)
                 return;
         }
         if (event.action == MotionEvent.ACTION_DOWN) {
@@ -133,17 +130,34 @@ public abstract class View {
         onTouchEvent(event);
         switch (event.action) {
             case MotionEvent.ACTION_UP: {
-                OnClickListener clickListener = onClickListener;
-                if (clickListener != null && isPressing && containsPoint(event.x, event.y))
-                    clickListener.onClick(this);
+                if (!event.clickConsumed) {
+                    OnClickListener clickListener = onClickListener;
+                    if (clickListener != null && isPressing && containsPoint(event.x, event.y)) {
+                        event.clickConsumed = true;
+                        clickListener.onClick(this);
+                    }
+                }
                 isPressing = false;
                 return;
             }
             case MotionEvent.ACTION_MOVE: {
-                int diffX = event.x > startX ? event.x - startX : startX - event.x;
-                int diffY = event.y > startY ? event.y - startY : startY - event.y;
-                if (diffX > SCROLL_LIMIT || diffY > SCROLL_LIMIT || !containsPoint(event.x, event.y))
-                    isPressing = false;
+                if (isPressing) {
+                    int diffX = event.x > startX ? event.x - startX : startX - event.x;
+                    int diffY = event.y > startY ? event.y - startY : startY - event.y;
+                    if (diffX > SCROLL_LIMIT || diffY > SCROLL_LIMIT || !containsPoint(event.x, event.y)) {
+                        isPressing = false;
+                        if (!event.isConsumed) {
+                            int prevAction = event.action;
+                            event.action = MotionEvent.ACTION_CANCEL;
+                            onTouchEvent(event);
+                            event.action = prevAction;
+                        }
+                    }
+                }
+                return;
+            }
+            case MotionEvent.ACTION_CANCEL: {
+                isPressing = false;
                 return;
             }
         }

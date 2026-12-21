@@ -1,5 +1,5 @@
 package flint.ui;
 
 public interface OnTouchListener {
-    boolean onTouch(View v, MotionEvent event);
+    void onTouch(View v, MotionEvent event);
 }
