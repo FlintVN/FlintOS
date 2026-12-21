@@ -341,8 +341,10 @@ public abstract class FlintUI extends View {
         FlintUI prev = this.previous;
         currentUI = prev;
         this.previous = null;
-        if (prev != null)
+        if (prev != null) {
             prev.invalidateLayout();
+            prev.onResume();
+        }
     }
 
     private void draw() {
