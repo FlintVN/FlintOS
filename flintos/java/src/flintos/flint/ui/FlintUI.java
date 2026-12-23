@@ -50,8 +50,6 @@ public abstract class FlintUI extends View {
     private View actView;
     View focusView;
 
-    private OnCloseListener onCloseListener;
-
     private int keyboardY;
     private int keyboardShowStartTime;
     private VirtualKeyboard keyboard;
@@ -127,6 +125,10 @@ public abstract class FlintUI extends View {
     }
 
     protected void onPause() {
+
+    }
+
+    protected void onStop() {
 
     }
 
@@ -341,9 +343,7 @@ public abstract class FlintUI extends View {
         checkThread();
         if (this != currentUI)
             return;
-        OnCloseListener listener = onCloseListener;
-        if (listener != null)
-            listener.onClose(this);
+        onStop();
         FlintUI prev = this.previous;
         currentUI = prev;
         this.previous = null;
@@ -459,10 +459,6 @@ public abstract class FlintUI extends View {
             taskQueue.post(task);
             NativeEventReceiver.notifyEvent();
         }
-    }
-
-    public void setOnCloseListener(OnCloseListener listener) {
-        onCloseListener = listener;
     }
 
     public static int postFrameCallback(FrameCallback frameCallback) {
