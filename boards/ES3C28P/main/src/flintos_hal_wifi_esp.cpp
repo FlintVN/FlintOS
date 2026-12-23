@@ -1,14 +1,48 @@
 
+#include <atomic>
 #include <string.h>
 #include "esp_wifi.h"
+#include "esp_netif_sntp.h"
+#include "flintos_hal_devices.h"
 #include "flintos_hal_wifi_esp.h"
+
+static std::atomic<bool> timeSynchronized{false};
+
+static void onTimeSynchronized(struct timeval *) {
+    timeSynchronized.store(true, std::memory_order_release);
+}
+
+bool HAL::Devices::isTimeSynchronized(void) {
+    return timeSynchronized.load(std::memory_order_acquire);
+}
+
+static void onStaConnected(void *netif, esp_event_base_t, int32_t, void *) {
+    ESP_ERROR_CHECK_WITHOUT_ABORT(esp_netif_create_ip6_linklocal((esp_netif_t *)netif));
+}
+
+static void onGotIp(void *arg, esp_event_base_t base, int32_t id, void *data) {
+    (void)arg;
+    (void)base;
+    (void)id;
+    (void)data;
+    esp_netif_sntp_start();
+}
 
 void EspWiFi::init(void) const {
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
+
+    esp_sntp_config_t sntpCfg = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+    sntpCfg.start = false;
+    sntpCfg.wait_for_sync = false;
+    sntpCfg.sync_cb = onTimeSynchronized;
+    ESP_ERROR_CHECK(esp_netif_sntp_init(&sntpCfg));
+    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, onGotIp, NULL));
+
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-    esp_netif_create_default_wifi_sta();
+    esp_netif_t *staNetif = esp_netif_create_default_wifi_sta();
     esp_netif_create_default_wifi_ap();
+    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_STA_CONNECTED, onStaConnected, staNetif));
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
 }
