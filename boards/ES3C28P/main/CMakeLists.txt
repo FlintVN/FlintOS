@@ -1,4 +1,4 @@
-include(${CMAKE_CURRENT_SOURCE_DIR}/../main/FlintOS.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/FlintOS.cmake)
 
 set(priv_requires
     fatfs
@@ -32,6 +32,7 @@ idf_component_register(
     SRCS "src/flintos_hal_touch_ft6336.cpp"
     SRCS "src/flintos_hal_key_board_esp.cpp"
     SRCS "src/flintos_hal_display_ili9341.cpp"
+    SRCS "src/flintos_hal_random_esp.cpp"
     SRCS "src/freertos_psram_system_thread_api.cpp"
 
     SRCS ${FLINTOS_SRCS}
@@ -42,6 +43,9 @@ idf_component_register(
 
     PRIV_REQUIRES "${priv_requires}"
 )
+
+include(${CMAKE_CURRENT_LIST_DIR}/../../../flintos/core/cmake/flint_mbedtls.cmake)
+flint_link_mbedtls(${COMPONENT_LIB})
 
 add_compile_definitions(ESP32_S3N16RX)
 add_compile_definitions(MULTI_HEAP_FREERTOS)

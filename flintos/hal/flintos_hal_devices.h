@@ -7,6 +7,7 @@
 #include "flintos_hal_touch.h"
 #include "flintos_hal_display.h"
 #include "flintos_hal_key_board.h"
+#include "flintos_hal_random.h"
 
 namespace HAL {
     class Devices {
@@ -16,6 +17,8 @@ namespace HAL {
         static const Touch *touch(void);
         static const KeyBoard *keyBoard(void);
         static const Display *display(void);
+        static const Random *random(void);
+        static bool isTimeSynchronized(void);
     };
 }
 

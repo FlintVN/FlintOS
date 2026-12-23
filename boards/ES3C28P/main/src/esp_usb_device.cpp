@@ -4,6 +4,8 @@
 #include "esp_check.h"
 #include "esp_partition.h"
 #include "driver/gpio.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "tinyusb.h"
 #include "tinyusb_cdc_acm.h"
 #include "tinyusb_default_config.h"
@@ -150,4 +152,7 @@ void USB_DeviceInit(void) {
     tusb_cfg.descriptor.string = string_desc_arr;
     tusb_cfg.descriptor.string_count = sizeof(string_desc_arr) / sizeof(string_desc_arr[0]);
     ESP_ERROR_CHECK(tinyusb_driver_install(&tusb_cfg));
+    tud_disconnect();
+    vTaskDelay(pdMS_TO_TICKS(250));
+    tud_connect();
 }

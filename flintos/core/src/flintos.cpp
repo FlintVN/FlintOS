@@ -126,18 +126,8 @@ void FlintOS::main(void) {
         AudioSrv::setVolume(100);
         FlintAPI::Thread::create((void (*)(void *))AudioSrv::mainTask, NULL, 2048, FlintAPI::Thread::THREAD_PRIORITY_HIGH);
     }
-    if (HAL::Devices::wifi() != NULL) {
+    if (HAL::Devices::wifi() != NULL)
         HAL::Devices::wifi()->init();
-        HAL::Devices::wifi()->connect("Minh_Tri_2.4G", 13, "MinhTri@090620", 14, 3);
-        uint32_t count = 0;
-        while(!HAL::Devices::wifi()->isConnected()) {
-            if (++count == 10) {
-                count = 0;
-                HAL::Devices::wifi()->connect("Minh_Tri_2.4G", 13, "MinhTri@090620", 14, 3);
-            }
-            FlintAPI::Thread::sleep(50);
-        }
-    }
     Flint::init();
     initDefaultApps();
     startup();
