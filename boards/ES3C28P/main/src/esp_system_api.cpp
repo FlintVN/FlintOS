@@ -3,9 +3,14 @@
 #include "sdkconfig.h"
 #include "esp_timer.h"
 #include "flint_utf8.h"
+#include "esp_random.h"
 #include "esp_heap_caps.h"
 #include "../heap_private.h"
 #include "flint_system_api.h"
+
+uint32_t FlintAPI::System::rand(void) {
+    return esp_random();
+}
 
 void *FlintAPI::System::malloc(uint32_t size) {
     return ::malloc(size);
