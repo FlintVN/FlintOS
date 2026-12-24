@@ -80,7 +80,6 @@ static void SD_Init(void) {
 void Board_Init(void) {
     GPIO_Init();
     NVS_Init();
-    vTaskDelay(250 / portTICK_PERIOD_MS);
     USB_DeviceInit();
     FS_Init();
     SD_Init();
