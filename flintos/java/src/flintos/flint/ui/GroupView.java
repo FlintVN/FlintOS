@@ -1,5 +1,7 @@
 package flint.ui;
 
+import flint.drawing.Graphics;
+
 public class GroupView extends PanelView {
     private static final int MIN_CAPACITY = 8;
 
@@ -110,5 +112,19 @@ public class GroupView extends PanelView {
             System.arraycopy(children, 0, buff, 0, childrenCount);
             children = buff;
         }
+    }
+
+    public void drawChildren(Graphics g) {
+        for (int i = 0; i < childrenCount; i++) {
+            View v = children[i];
+            if (v.isVisible(g))
+                v.onDraw(g);
+        }
+    }
+
+    public void drawChild(Graphics g, int childIndex) {
+        View v = children[childIndex];
+        if (v.isVisible(g))
+            v.onDraw(g);
     }
 }
