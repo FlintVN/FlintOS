@@ -1,4 +1,5 @@
 include(${CMAKE_CURRENT_LIST_DIR}/FlintOS.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/mbedtls.cmake)
 
 set(priv_requires
     fatfs
@@ -42,6 +43,8 @@ idf_component_register(
 
     PRIV_REQUIRES "${priv_requires}"
 )
+
+flint_link_mbedtls(${COMPONENT_LIB})
 
 add_compile_definitions(ESP32_S3N16RX)
 add_compile_definitions(MULTI_HEAP_FREERTOS)

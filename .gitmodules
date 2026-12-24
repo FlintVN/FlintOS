@@ -7,3 +7,6 @@
 [submodule "comp/minimp3"]
 	path = comp/minimp3
 	url = https://github.com/lieff/minimp3.git
+[submodule "comp/mbedtls"]
+	path = comp/mbedtls
+	url = https://github.com/Mbed-TLS/mbedtls.git
