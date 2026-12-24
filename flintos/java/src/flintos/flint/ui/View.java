@@ -241,7 +241,7 @@ public abstract class View {
         return parent;
     }
 
-    protected boolean isVisible(Graphics g) {
+    public boolean isVisible(Graphics g) {
         if (visible == false) return false;
         return g.isVisible(x, y, actualWidth, actualHeight);
     }
