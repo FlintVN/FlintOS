@@ -261,6 +261,22 @@ public abstract class View {
         return new Margin(marginLeft, marginTop, marginRight, marginBottom);
     }
 
+    public int getMarginLeft() {
+        return marginLeft;
+    }
+
+    public int getMarginTop() {
+        return marginTop;
+    }
+
+    public int getMarginRight() {
+        return marginRight;
+    }
+
+    public int getMarginBottom() {
+        return marginBottom;
+    }
+
     public void setMargin(int margin) {
         setMargin(margin, margin, margin, margin);
     }
@@ -275,6 +291,22 @@ public abstract class View {
         marginRight = right;
         marginBottom = bottom;
         invalidateLayout();
+    }
+
+    public void setMarginLeft(int left) {
+        marginLeft = left;
+    }
+
+    public void setMarginTop(int top) {
+        marginTop = top;
+    }
+
+    public void setMarginRight(int right) {
+        marginRight = right;
+    }
+
+    public void setMarginBottom(int bottom) {
+        marginBottom = bottom;
     }
 
     public int getBackground() {
