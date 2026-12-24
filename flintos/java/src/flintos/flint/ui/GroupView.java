@@ -114,7 +114,7 @@ public class GroupView extends PanelView {
         }
     }
 
-    public void drawChildren(Graphics g) {
+    protected void drawChildren(Graphics g) {
         for (int i = 0; i < childrenCount; i++) {
             View v = children[i];
             if (v.isVisible(g))
@@ -122,9 +122,21 @@ public class GroupView extends PanelView {
         }
     }
 
-    public void drawChild(Graphics g, int childIndex) {
+    protected void drawChild(int childIndex, Graphics g) {
         View v = children[childIndex];
         if (v.isVisible(g))
             v.onDraw(g);
+    }
+
+    protected void updateChildLocation(int childIndex, int x, int y) {
+        children[childIndex].updateLocation(x, y);
+    }
+
+    protected void updateChildActualWidth(int childIndex, int availableW) {
+        children[childIndex].updateActualWidth(availableW);
+    }
+
+    protected void updateChildActualHeight(int childIndex, int availableH) {
+        children[childIndex].updateActualHeight(availableH);
     }
 }
