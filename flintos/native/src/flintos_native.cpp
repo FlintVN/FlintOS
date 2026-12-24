@@ -5,6 +5,7 @@
 #include "flint_class_loader.h"
 #include "flint_native.h"
 #include "flintos_native_wifi.h"
+#include "flintos_native_tls_socket.h"
 #include "flintos_native_process.h"
 #include "flintos_native_display.h"
 #include "flintos_native_flint_os.h"
@@ -18,6 +19,7 @@
 
 static constexpr NativeClass ESP_NATIVE_CLASS_LIST[] = {
     NATIVE_CLASS("flint/net/wifi/WiFi",                   wifiMethods),
+    NATIVE_CLASS("flint/net/TlsSocket",                   tlsSocketMethods),
 
     NATIVE_CLASS("flint/media/Display",                   displayMethods),
     NATIVE_CLASS("flint/media/AudioTrack",                audioTrackMethods),

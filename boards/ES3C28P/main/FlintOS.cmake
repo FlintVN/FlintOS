@@ -78,6 +78,7 @@ set(FLINTOS_SRCS
     "../../../flintos/core/src/flint_system_api.cpp"
     "../../../flintos/core/src/flintos_debugger.cpp"
     "../../../flintos/core/src/flintos_event_queue.cpp"
+    "../../../flintos/core/src/flintos_tls_service.cpp"
     "../../../flintos/core/src/flintos_default_apps.cpp"
     "../../../flintos/core/src/flintos_audio_service.cpp"
     "../../../flintos/core/src/flintos_input_service.cpp"
@@ -85,6 +86,7 @@ set(FLINTOS_SRCS
 
     "../../../flintos/native/src/flintos_native.cpp"
     "../../../flintos/native/src/flintos_native_wifi.cpp"
+    "../../../flintos/native/src/flintos_native_tls_socket.cpp"
     "../../../flintos/native/src/flintos_native_process.cpp"
     "../../../flintos/native/src/flintos_native_display.cpp"
     "../../../flintos/native/src/flintos_native_flint_os.cpp"
