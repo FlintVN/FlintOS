@@ -1,4 +1,4 @@
-include(${CMAKE_CURRENT_SOURCE_DIR}/../main/FlintOS.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/FlintOS.cmake)
 
 set(priv_requires
     fatfs
