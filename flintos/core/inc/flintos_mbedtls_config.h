@@ -32,6 +32,7 @@
 #define PSA_WANT_ALG_ECB_NO_PADDING              1
 #define PSA_WANT_ALG_GCM                         1
 #define PSA_WANT_ALG_HMAC                        1
+#define PSA_WANT_ALG_SHA_1                       1
 #define PSA_WANT_ALG_SHA_224                     1
 #define PSA_WANT_ALG_SHA_256                     1
 #define PSA_WANT_ALG_SHA_384                     1
