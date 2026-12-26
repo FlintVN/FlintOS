@@ -31,6 +31,8 @@ struct TlsPeerIp {
 
 struct TlsSrv::Socket {
     mbedtls_ssl_context ssl;
+    mbedtls_ssl_config config;
+    mbedtls_x509_crt ca;
     FMutex lock;
     TlsPeerIp peerIp;
     Net::SockHandle fd = NULL;
@@ -38,17 +40,8 @@ struct TlsSrv::Socket {
     bool closed = false;
 };
 
-struct TlsContext {
-    mbedtls_ssl_config config;
-    mbedtls_x509_crt ca;
-};
-
 static std::atomic<bool> clockReady{true};
-static FMutex initLock;
 static FMutex cryptoLock;
-static TlsContext *tlsContext;
-static const char *caPem;
-static size_t caPemLen;
 
 static constexpr uint32_t TIME_SYNC_POLL_MS = 50;
 static constexpr uint32_t POLL_MS = 2;
@@ -83,91 +76,6 @@ extern "C" int mbedtls_platform_get_entropy(psa_driver_get_entropy_flags_t flags
 
 void TlsSrv::setClockReady(bool ready) {
     clockReady.store(ready, std::memory_order_release);
-}
-
-void TlsSrv::setCaBundle(const char *pem, size_t len) {
-    std::lock_guard<FMutex> guard(initLock);
-    caPem = pem;
-    caPemLen = len;
-}
-
-static char *loadCaFile(size_t *outLen) {
-    namespace IO = FlintAPI::IO;
-    IO::FileHandle f = IO::fopen(FLINTOS_TLS_CA_PATH, IO::FILE_MODE_READ);
-    if (f == NULL)
-        return NULL;
-    uint32_t size = IO::fsize(f);
-    char *buf = NULL;
-    if (size > 0 && size <= FLINTOS_TLS_CA_MAX_SIZE)
-        buf = (char *)System::malloc(size + 1);
-    uint32_t total = 0;
-    while (buf != NULL && total < size) {
-        uint32_t br = 0;
-        if (IO::fread(f, &buf[total], size - total, &br) != IO::FILE_RESULT_OK || br == 0) {
-            System::free(buf);
-            buf = NULL;
-            break;
-        }
-        total += br;
-    }
-    IO::fclose(f);
-    if (buf == NULL)
-        return NULL;
-    buf[size] = '\0';
-    *outLen = (size_t)size + 1;
-    return buf;
-}
-
-static TlsSrv::Result getContext(TlsContext **out, const char **what) {
-    std::lock_guard<FMutex> guard(initLock);
-    if (tlsContext != NULL) {
-        *out = tlsContext;
-        return TlsSrv::OK;
-    }
-
-    const char *pem = caPem;
-    size_t len = caPemLen;
-    char *fileBuf = NULL;
-    if (pem == NULL) {
-        fileBuf = loadCaFile(&len);
-        pem = fileBuf;
-    }
-    if (pem == NULL) {
-        *what = "CA bundle not found (" FLINTOS_TLS_CA_PATH ")";
-        return TlsSrv::ERR_TLS_INIT;
-    }
-
-    TlsContext *ctx = new (std::nothrow) TlsContext;
-    if (ctx == NULL) {
-        if (fileBuf != NULL)
-            System::free(fileBuf);
-        return TlsSrv::ERR_NO_MEM;
-    }
-
-    std::lock_guard<FMutex> cryptoGuard(cryptoLock);
-    mbedtls_ssl_config_init(&ctx->config);
-    mbedtls_x509_crt_init(&ctx->ca);
-
-    bool ready = (
-        psa_crypto_init() == PSA_SUCCESS &&
-        mbedtls_x509_crt_parse(&ctx->ca, (const unsigned char *)pem, len ? len : strlen(pem) + 1) >= 0 &&
-        mbedtls_ssl_config_defaults(&ctx->config, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM, MBEDTLS_SSL_PRESET_DEFAULT) == 0
-    );
-    if (fileBuf != NULL)
-        System::free(fileBuf);
-    if (!ready) {
-        mbedtls_ssl_config_free(&ctx->config);
-        mbedtls_x509_crt_free(&ctx->ca);
-        delete ctx;
-        *what = "Invalid CA bundle or TLS setup";
-        return TlsSrv::ERR_TLS_INIT;
-    }
-
-    mbedtls_ssl_conf_authmode(&ctx->config, MBEDTLS_SSL_VERIFY_REQUIRED);
-    mbedtls_ssl_conf_ca_chain(&ctx->config, &ctx->ca, NULL);
-    tlsContext = ctx;
-    *out = ctx;
-    return TlsSrv::OK;
 }
 
 static bool getSocketAddress(Net::SockAddrInfo entry, uint16_t port, Net::SockAddr *address) {
@@ -349,7 +257,8 @@ static TlsSrv::Result handshake(TlsSrv::Socket *socket, int64_t deadline, TlsSrv
     }
 }
 
-TlsSrv::Result TlsSrv::open(const char *host, uint16_t port, uint32_t timeout, AbortCallback abort, void *abortArg, Socket **out, const char **what) {
+TlsSrv::Result TlsSrv::open(const char *host, uint16_t port, uint32_t timeout, const char *caPem, size_t caPemLen,
+                            AbortCallback abort, void *abortArg, Socket **out, const char **what) {
     *out = NULL;
     *what = NULL;
     int64_t deadline = timeout == 0 ? INT64_MAX : System::getTimeMillis() + timeout;
@@ -357,6 +266,12 @@ TlsSrv::Result TlsSrv::open(const char *host, uint16_t port, uint32_t timeout, A
     char dnsName[MAX_HOST_LEN];
     if (!preparePeer(host, &ip, dnsName))
         return ERR_INVALID_HOST;
+
+    if (caPem == NULL || caPemLen < 2 || caPemLen - 1 > FLINTOS_TLS_CA_MAX_SIZE ||
+        caPem[caPemLen - 1] != '\0' || memchr(caPem, '\0', caPemLen - 1) != NULL) {
+        *what = "Invalid CA bundle";
+        return ERR_TLS_INIT;
+    }
 
     while (!clockReady.load(std::memory_order_acquire)) {
         Result status = checkOpenDeadline(deadline, abort, abortArg);
@@ -373,11 +288,6 @@ TlsSrv::Result TlsSrv::open(const char *host, uint16_t port, uint32_t timeout, A
     if (status != OK)
         return status;
 
-    TlsContext *ctx = NULL;
-    status = getContext(&ctx, what);
-    if (status != OK)
-        return status;
-
     Socket *socket = new (std::nothrow) Socket;
     if (socket == NULL)
         return ERR_NO_MEM;
@@ -385,7 +295,22 @@ TlsSrv::Result TlsSrv::open(const char *host, uint16_t port, uint32_t timeout, A
 
     cryptoLock.lock();
     mbedtls_ssl_init(&socket->ssl);
-    int result = mbedtls_ssl_setup(&socket->ssl, &ctx->config);
+    mbedtls_ssl_config_init(&socket->config);
+    mbedtls_x509_crt_init(&socket->ca);
+    int result = psa_crypto_init();
+    if (result == PSA_SUCCESS) {
+        result = mbedtls_x509_crt_parse(&socket->ca, (const unsigned char *)caPem, caPemLen);
+        if (result < 0)
+            *what = "Invalid CA bundle";
+        else
+            result = mbedtls_ssl_config_defaults(&socket->config, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
+                                                 MBEDTLS_SSL_PRESET_DEFAULT);
+    }
+    if (result == 0) {
+        mbedtls_ssl_conf_authmode(&socket->config, MBEDTLS_SSL_VERIFY_REQUIRED);
+        mbedtls_ssl_conf_ca_chain(&socket->config, &socket->ca, NULL);
+        result = mbedtls_ssl_setup(&socket->ssl, &socket->config);
+    }
     if (result == 0) {
         mbedtls_ssl_set_verify(&socket->ssl, verifyPeerName, &socket->peerIp);
         result = mbedtls_ssl_set_hostname(&socket->ssl, ip.len != 0 ? NULL : dnsName);
@@ -607,6 +532,8 @@ void TlsSrv::close(Socket *socket, bool notifyPeer) {
         Net::close(socket->fd);
     cryptoLock.lock();
     mbedtls_ssl_free(&socket->ssl);
+    mbedtls_ssl_config_free(&socket->config);
+    mbedtls_x509_crt_free(&socket->ca);
     cryptoLock.unlock();
     delete socket;
 }

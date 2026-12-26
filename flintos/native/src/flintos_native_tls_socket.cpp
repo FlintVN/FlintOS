@@ -11,7 +11,7 @@ struct TlsSlot {
     TlsSrv::Socket *sock;
     Flint *owner;
     Hook *hook;
-    jint handle;
+    uint32_t handle;
     uint32_t refs;
     bool closing;
     bool notifyPeer;
@@ -37,20 +37,21 @@ static void throwIOException(FNIEnv *env, const char *what, int err) {
     env->throwNew(env->findClass(type), msg);
 }
 
-static TlsSlot *findSlot(jint handle) {
-    if (handle <= 0)
+static TlsSlot *findSlot(jlong handle) {
+    if (handle <= 0 || handle > INT32_MAX)
         return NULL;
-    TlsSlot *slot = &tlsSlots[(handle - 1) % FLINTOS_TLS_MAX_SOCKETS];
-    return slot->handle == handle ? slot : NULL;
+    uint32_t id = (uint32_t)handle;
+    TlsSlot *slot = &tlsSlots[(id - 1) % FLINTOS_TLS_MAX_SOCKETS];
+    return slot->handle == id ? slot : NULL;
 }
 
 static TlsSlot *reserveSlot(Flint *owner) {
     tlsSlotsLock.lock();
-    for (jint i = 0; i < FLINTOS_TLS_MAX_SOCKETS; ++i) {
+    for (uint32_t i = 0; i < FLINTOS_TLS_MAX_SOCKETS; ++i) {
         TlsSlot *slot = &tlsSlots[i];
         if (slot->owner == NULL) {
-            jint previous = slot->handle;
-            slot->handle = previous == 0 || previous > INT32_MAX - FLINTOS_TLS_MAX_SOCKETS ?
+            uint32_t previous = slot->handle;
+            slot->handle = previous == 0 || previous > (uint32_t)(INT32_MAX - FLINTOS_TLS_MAX_SOCKETS) ?
                            i + 1 : previous + FLINTOS_TLS_MAX_SOCKETS;
             slot->owner = owner;
             tlsSlotsLock.unlock();
@@ -63,13 +64,13 @@ static TlsSlot *reserveSlot(Flint *owner) {
 
 static TlsSrv::Socket *clearSlot(TlsSlot *slot) {
     TlsSrv::Socket *sock = slot->sock;
-    jint handle = slot->handle;
+    uint32_t handle = slot->handle;
     *slot = {};
     slot->handle = handle;
     return sock;
 }
 
-static TlsSrv::Socket *acquire(FNIEnv *env, jint handle) {
+static TlsSrv::Socket *acquire(FNIEnv *env, jlong handle) {
     Flint *owner = ((FExec *)env)->getFlint();
     TlsSrv::Socket *sock = NULL;
     tlsSlotsLock.lock();
@@ -82,12 +83,12 @@ static TlsSrv::Socket *acquire(FNIEnv *env, jint handle) {
     return sock;
 }
 
-static void release(jint handle) {
+static void release(jlong handle) {
     TlsSrv::Socket *toFree = NULL;
     bool notifyPeer = false;
     tlsSlotsLock.lock();
     TlsSlot *slot = findSlot(handle);
-    if (--slot->refs == 0 && slot->closing) {
+    if (slot != NULL && --slot->refs == 0 && slot->closing) {
         notifyPeer = slot->notifyPeer;
         toFree = clearSlot(slot);
     }
@@ -96,7 +97,7 @@ static void release(jint handle) {
         TlsSrv::close(toFree, notifyPeer);
 }
 
-static void closeHandle(Flint *owner, jint handle) {
+static void closeHandle(Flint *owner, jlong handle) {
     TlsSrv::Socket *toFree = NULL;
     Hook *hook = NULL;
     if (owner != NULL)
@@ -122,16 +123,20 @@ static void closeHandle(Flint *owner, jint handle) {
 }
 
 static void closeOnShutdown(void *handle) {
-    closeHandle(NULL, (jint)(uintptr_t)handle);
+    closeHandle(NULL, (jlong)(uintptr_t)handle);
 }
 
 static bool abortRequested(void *arg) {
     return ((FNIEnv *)arg)->hasTerminateRequest();
 }
 
-jint NativeTlsSocket_Open(FNIEnv *env, jstring host, jint port, jint timeout) {
+jlong NativeTlsSocket_Open(FNIEnv *env, jstring host, jint port, jbyteArray caPem, jint timeout) {
     if (host == NULL) {
         env->throwNew(env->findClass("java/lang/NullPointerException"), "host cannot be null");
+        return 0;
+    }
+    if (caPem == NULL || caPem->getLength() == 0) {
+        env->throwNew(env->findClass("java/io/IOException"), "CA bundle is null or empty");
         return 0;
     }
     uint32_t hostLen = host->getLength();
@@ -159,11 +164,12 @@ jint NativeTlsSocket_Open(FNIEnv *env, jstring host, jint port, jint timeout) {
         return 0;
     }
 
-    jint handle = slot->handle;
+    uint32_t handle = slot->handle;
     uint32_t timeoutMs = timeout == -1 ? 0 : timeout > 0 ? (uint32_t)timeout : FLINTOS_TLS_DEFAULT_OPEN_TIMEOUT_MS;
     TlsSrv::Socket *sock = NULL;
     const char *what = NULL;
-    int rc = TlsSrv::open(hostBuf, (uint16_t)port, timeoutMs, abortRequested, env, &sock, &what);
+    int rc = TlsSrv::open(hostBuf, (uint16_t)port, timeoutMs, (const char *)caPem->getData(), caPem->getLength(),
+                          abortRequested, env, &sock, &what);
     if (rc == TlsSrv::OK) {
         owner->lock();
         Hook *hook = owner->addShutdownHook(exec, (void *)(uintptr_t)handle, closeOnShutdown);
@@ -173,7 +179,7 @@ jint NativeTlsSocket_Open(FNIEnv *env, jstring host, jint port, jint timeout) {
             slot->hook = hook;
             tlsSlotsLock.unlock();
             owner->unlock();
-            return handle;
+            return (jlong)handle;
         }
         owner->unlock();
         TlsSrv::close(sock, false);
@@ -191,7 +197,7 @@ jint NativeTlsSocket_Open(FNIEnv *env, jstring host, jint port, jint timeout) {
     return 0;
 }
 
-jint NativeTlsSocket_Read(FNIEnv *env, jint handle, jbyteArray b, jint off, jint len) {
+jint NativeTlsSocket_Read(FNIEnv *env, jlong handle, jbyteArray b, jint off, jint len) {
     if (b == NULL) {
         env->throwNew(env->findClass("java/lang/NullPointerException"));
         return -1;
@@ -220,7 +226,7 @@ jint NativeTlsSocket_Read(FNIEnv *env, jint handle, jbyteArray b, jint off, jint
     return -1;
 }
 
-jvoid NativeTlsSocket_Write(FNIEnv *env, jint handle, jbyteArray b, jint off, jint len) {
+jvoid NativeTlsSocket_Write(FNIEnv *env, jlong handle, jbyteArray b, jint off, jint len) {
     if (b == NULL)
         return env->throwNew(env->findClass("java/lang/NullPointerException"));
     if (!CheckArrayIndexSize(env, b, off, len))
@@ -238,7 +244,7 @@ jvoid NativeTlsSocket_Write(FNIEnv *env, jint handle, jbyteArray b, jint off, ji
         throwIOException(env, "TLS write failed", rc);
 }
 
-jobjectArray NativeTlsSocket_SessionInfo(FNIEnv *env, jint handle) {
+jobjectArray NativeTlsSocket_SessionInfo(FNIEnv *env, jlong handle) {
     TlsSrv::Socket *sock = acquire(env, handle);
     if (sock == NULL) {
         env->throwNew(env->findClass("java/io/IOException"), "Socket closed");
@@ -286,6 +292,6 @@ jobjectArray NativeTlsSocket_SessionInfo(FNIEnv *env, jint handle) {
     return arr;
 }
 
-jvoid NativeTlsSocket_Close(FNIEnv *env, jint handle) {
+jvoid NativeTlsSocket_Close(FNIEnv *env, jlong handle) {
     closeHandle(((FExec *)env)->getFlint(), handle);
 }

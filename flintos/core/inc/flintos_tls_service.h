@@ -8,10 +8,6 @@
 #include "flintos_conf.h"
 #endif
 
-#ifndef FLINTOS_TLS_CA_PATH
-#define FLINTOS_TLS_CA_PATH "/sys/certs/ca.pem"
-#endif
-
 #ifndef FLINTOS_TLS_CA_MAX_SIZE
 #define FLINTOS_TLS_CA_MAX_SIZE (256u * 1024u)
 #endif
@@ -55,8 +51,8 @@ public:
     using AbortCallback = bool (*)(void *);
 
     static void setClockReady(bool ready);
-    static void setCaBundle(const char *pem, size_t len);
-    static Result open(const char *host, uint16_t port, uint32_t timeout, AbortCallback abort, void *abortArg, Socket **socket, const char **what);
+    static Result open(const char *host, uint16_t port, uint32_t timeout, const char *caPem, size_t caPemLen,
+                       AbortCallback abort, void *abortArg, Socket **socket, const char **what);
     static int read(Socket *socket, uint8_t *buf, size_t len);
     static Result write(Socket *socket, const uint8_t *buf, size_t len);
     static void getSessionInfo(Socket *socket, SessionInfo *info);
