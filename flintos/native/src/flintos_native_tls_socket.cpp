@@ -130,12 +130,12 @@ static bool abortRequested(void *arg) {
     return ((FNIEnv *)arg)->hasTerminateRequest();
 }
 
-jlong NativeTlsSocket_Open(FNIEnv *env, jstring host, jint port, jbyteArray caPem, jint timeout) {
+jlong NativeTlsSocket_Open(FNIEnv *env, jstring host, jint port, jbyteArray caBundle, jint timeout) {
     if (host == NULL) {
         env->throwNew(env->findClass("java/lang/NullPointerException"), "host cannot be null");
         return 0;
     }
-    if (caPem == NULL || caPem->getLength() == 0) {
+    if (caBundle == NULL || caBundle->getLength() == 0) {
         env->throwNew(env->findClass("java/io/IOException"), "CA bundle is null or empty");
         return 0;
     }
@@ -168,7 +168,7 @@ jlong NativeTlsSocket_Open(FNIEnv *env, jstring host, jint port, jbyteArray caPe
     uint32_t timeoutMs = timeout == -1 ? 0 : timeout > 0 ? (uint32_t)timeout : FLINTOS_TLS_DEFAULT_OPEN_TIMEOUT_MS;
     TlsSrv::Socket *sock = NULL;
     const char *what = NULL;
-    int rc = TlsSrv::open(hostBuf, (uint16_t)port, timeoutMs, (const char *)caPem->getData(), caPem->getLength(),
+    int rc = TlsSrv::open(hostBuf, (uint16_t)port, timeoutMs, (const uint8_t *)caBundle->getData(), caBundle->getLength(),
                           abortRequested, env, &sock, &what);
     if (rc == TlsSrv::OK) {
         owner->lock();

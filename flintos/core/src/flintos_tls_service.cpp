@@ -29,10 +29,97 @@ struct TlsPeerIp {
     size_t len;
 };
 
+struct CaBundle {
+    const uint8_t *data;
+    size_t length;
+    uint32_t count;
+
+    static uint16_t read16(const uint8_t *p) {
+        return p[0] | (uint16_t)p[1] << 8;
+    }
+
+    static uint32_t read32(const uint8_t *p) {
+        return read16(p) | (uint32_t)read16(p + 2) << 16;
+    }
+
+    struct Entry {
+        const uint8_t *der;
+        size_t length;
+        const uint8_t *name;
+        size_t nameLen;
+
+        int compare(const uint8_t *other, size_t len) const {
+            int cmp = memcmp(name, other, nameLen < len ? nameLen : len);
+            return cmp != 0 ? cmp : (nameLen > len) - (nameLen < len);
+        }
+    };
+
+    bool get(uint32_t i, Entry &entry) const {
+        const uint8_t *p = data + 8 + i * 8;
+        size_t start = read32(p);
+        size_t end = i + 1 < count ? read32(p + 8) : length;
+        size_t offset = read16(p + 4);
+        size_t len = read16(p + 6);
+        if (start < 8 + count * 8 || end > length || start >= end || !len || offset + len > end - start)
+            return false;
+        entry = {data + start, end - start, data + start + offset, len};
+        return true;
+    }
+
+    bool valid() {
+        if (data == NULL || length < 16 || length > FLINTOS_TLS_CA_MAX_SIZE || memcmp(data, "FCA1", 4))
+            return false;
+        count = read32(data + 4);
+        if (!count || count > (length - 8) / 8 || read32(data + 8) != 8 + count * 8)
+            return false;
+        Entry prev = {};
+        for (uint32_t i = 0; i < count; ++i) {
+            Entry cur;
+            if (!get(i, cur) || (i && prev.compare(cur.name, cur.nameLen) > 0))
+                return false;
+            prev = cur;
+        }
+        return true;
+    }
+};
+
+static int findTrustedCa(void *ctx, const mbedtls_x509_crt *child, mbedtls_x509_crt **candidates) {
+    *candidates = NULL;
+    const CaBundle &bundle = *(const CaBundle *)ctx;
+    const auto &issuer = child->issuer_raw;
+    uint32_t first = 0, last = bundle.count;
+    CaBundle::Entry entry;
+    while (first < last) {
+        uint32_t mid = first + (last - first) / 2;
+        if (!bundle.get(mid, entry))
+            return MBEDTLS_ERR_X509_INVALID_FORMAT;
+        if (entry.compare(issuer.p, issuer.len) < 0)
+            first = mid + 1;
+        else
+            last = mid;
+    }
+    for (uint32_t i = first; i < bundle.count; ++i) {
+        if (!bundle.get(i, entry))
+            return MBEDTLS_ERR_X509_INVALID_FORMAT;
+        if (entry.compare(issuer.p, issuer.len) != 0)
+            break;
+        if (*candidates == NULL) {
+            *candidates = (mbedtls_x509_crt *)mbedtls_calloc(1, sizeof(mbedtls_x509_crt));
+            if (*candidates == NULL)
+                return MBEDTLS_ERR_X509_ALLOC_FAILED;
+            mbedtls_x509_crt_init(*candidates);
+        }
+        int result = mbedtls_x509_crt_parse_der(*candidates, entry.der, entry.length);
+        if (result != 0)
+            return result;
+    }
+    return 0;
+}
+
 struct TlsSrv::Socket {
     mbedtls_ssl_context ssl;
     mbedtls_ssl_config config;
-    mbedtls_x509_crt ca;
+    CaBundle ca;
     FMutex lock;
     TlsPeerIp peerIp;
     Net::SockHandle fd = NULL;
@@ -257,7 +344,7 @@ static TlsSrv::Result handshake(TlsSrv::Socket *socket, int64_t deadline, TlsSrv
     }
 }
 
-TlsSrv::Result TlsSrv::open(const char *host, uint16_t port, uint32_t timeout, const char *caPem, size_t caPemLen,
+TlsSrv::Result TlsSrv::open(const char *host, uint16_t port, uint32_t timeout, const uint8_t *caData, size_t caLen,
                             AbortCallback abort, void *abortArg, Socket **out, const char **what) {
     *out = NULL;
     *what = NULL;
@@ -267,8 +354,8 @@ TlsSrv::Result TlsSrv::open(const char *host, uint16_t port, uint32_t timeout, c
     if (!preparePeer(host, &ip, dnsName))
         return ERR_INVALID_HOST;
 
-    if (caPem == NULL || caPemLen < 2 || caPemLen - 1 > FLINTOS_TLS_CA_MAX_SIZE ||
-        caPem[caPemLen - 1] != '\0' || memchr(caPem, '\0', caPemLen - 1) != NULL) {
+    CaBundle ca = {caData, caLen, 0};
+    if (!ca.valid()) {
         *what = "Invalid CA bundle";
         return ERR_TLS_INIT;
     }
@@ -296,19 +383,14 @@ TlsSrv::Result TlsSrv::open(const char *host, uint16_t port, uint32_t timeout, c
     cryptoLock.lock();
     mbedtls_ssl_init(&socket->ssl);
     mbedtls_ssl_config_init(&socket->config);
-    mbedtls_x509_crt_init(&socket->ca);
+    socket->ca = ca;
     int result = psa_crypto_init();
-    if (result == PSA_SUCCESS) {
-        result = mbedtls_x509_crt_parse(&socket->ca, (const unsigned char *)caPem, caPemLen);
-        if (result < 0)
-            *what = "Invalid CA bundle";
-        else
-            result = mbedtls_ssl_config_defaults(&socket->config, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
-                                                 MBEDTLS_SSL_PRESET_DEFAULT);
-    }
+    if (result == PSA_SUCCESS)
+        result = mbedtls_ssl_config_defaults(&socket->config, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
+                                             MBEDTLS_SSL_PRESET_DEFAULT);
     if (result == 0) {
         mbedtls_ssl_conf_authmode(&socket->config, MBEDTLS_SSL_VERIFY_REQUIRED);
-        mbedtls_ssl_conf_ca_chain(&socket->config, &socket->ca, NULL);
+        mbedtls_ssl_conf_ca_cb(&socket->config, findTrustedCa, &socket->ca);
         result = mbedtls_ssl_setup(&socket->ssl, &socket->config);
     }
     if (result == 0) {
@@ -326,6 +408,7 @@ TlsSrv::Result TlsSrv::open(const char *host, uint16_t port, uint32_t timeout, c
         if (status == OK)
             status = handshake(socket, deadline, abort, abortArg);
         if (status == OK) {
+            socket->ca = {};
             socket->handshaken = true;
             *out = socket;
             return OK;
@@ -533,7 +616,6 @@ void TlsSrv::close(Socket *socket, bool notifyPeer) {
     cryptoLock.lock();
     mbedtls_ssl_free(&socket->ssl);
     mbedtls_ssl_config_free(&socket->config);
-    mbedtls_x509_crt_free(&socket->ca);
     cryptoLock.unlock();
     delete socket;
 }

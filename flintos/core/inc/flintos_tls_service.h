@@ -51,7 +51,7 @@ public:
     using AbortCallback = bool (*)(void *);
 
     static void setClockReady(bool ready);
-    static Result open(const char *host, uint16_t port, uint32_t timeout, const char *caPem, size_t caPemLen,
+    static Result open(const char *host, uint16_t port, uint32_t timeout, const uint8_t *caData, size_t caLen,
                        AbortCallback abort, void *abortArg, Socket **socket, const char **what);
     static int read(Socket *socket, uint8_t *buf, size_t len);
     static Result write(Socket *socket, const uint8_t *buf, size_t len);

@@ -15,7 +15,7 @@
 #define FLINTOS_TLS_DEFAULT_OPEN_TIMEOUT_MS 30000u
 #endif
 
-jlong NativeTlsSocket_Open(FNIEnv *env, jstring host, jint port, jbyteArray caPem, jint timeout);
+jlong NativeTlsSocket_Open(FNIEnv *env, jstring host, jint port, jbyteArray caBundle, jint timeout);
 jint NativeTlsSocket_Read(FNIEnv *env, jlong handle, jbyteArray b, jint off, jint len);
 jvoid NativeTlsSocket_Write(FNIEnv *env, jlong handle, jbyteArray b, jint off, jint len);
 jobjectArray NativeTlsSocket_SessionInfo(FNIEnv *env, jlong handle);
