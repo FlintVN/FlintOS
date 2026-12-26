@@ -1,7 +1,7 @@
 
+#include <atomic>
 #include <mutex>
 #include <new>
-#include <random>
 #include <stdio.h>
 #include <string.h>
 
@@ -10,16 +10,17 @@
 #include "flintos_tls_service.h"
 
 #include "flintos_mbedtls_symbols.h"
-#include "mbedtls/ctr_drbg.h"
-#include "mbedtls/entropy.h"
+extern "C" {
 #include "mbedtls/net_sockets.h"
 #include "mbedtls/oid.h"
 #include "mbedtls/platform_time.h"
+#include "mbedtls/psa_util.h"
 #include "mbedtls/ssl.h"
 #include "mbedtls/x509_crt.h"
 #include "psa/crypto.h"
+}
 
-namespace Net = FlintAPI::Net;
+namespace Net = FlintAPI::Socket;
 namespace System = FlintAPI::System;
 namespace Thread = FlintAPI::Thread;
 
@@ -32,25 +33,24 @@ struct TlsSrv::Socket {
     mbedtls_ssl_context ssl;
     FMutex lock;
     TlsPeerIp peerIp;
-    int32_t fd = -1;
+    Net::SockHandle fd = NULL;
     bool handshaken = false;
     bool closed = false;
 };
 
 struct TlsContext {
     mbedtls_ssl_config config;
-    mbedtls_entropy_context entropy;
-    mbedtls_ctr_drbg_context drbg;
     mbedtls_x509_crt ca;
 };
 
+static std::atomic<bool> clockReady{true};
 static FMutex initLock;
-
 static FMutex cryptoLock;
 static TlsContext *tlsContext;
 static const char *caPem;
 static size_t caPemLen;
 
+static constexpr uint32_t TIME_SYNC_POLL_MS = 50;
 static constexpr uint32_t POLL_MS = 2;
 static constexpr uint32_t IO_TIMEOUT_MS = FLINTOS_TLS_IO_TIMEOUT_MS != 0 ? FLINTOS_TLS_IO_TIMEOUT_MS : 10000u;
 static constexpr uint32_t CLOSE_TIMEOUT_MS = 1000;
@@ -62,14 +62,19 @@ extern "C" mbedtls_ms_time_t mbedtls_ms_time(void) {
 #endif
 
 extern "C" int mbedtls_hardware_poll(void *, unsigned char *output, size_t len, size_t *olen) {
-    if (len > UINT32_MAX) {
-        *olen = 0;
-        return MBEDTLS_ERR_ENTROPY_SOURCE_FAILED;
+    *olen = 0;
+    while (*olen < len) {
+        uint32_t word = System::rand();
+        size_t remaining = len - *olen;
+        size_t count = remaining < sizeof(word) ? remaining : sizeof(word);
+        memcpy(output + *olen, &word, count);
+        *olen += count;
     }
-    for (size_t i = 0; i < len; i++)
-        output[i] = (uint8_t)(System::rand() >> 7);
-    *olen = len;
     return 0;
+}
+
+void TlsSrv::setClockReady(bool ready) {
+    clockReady.store(ready, std::memory_order_release);
 }
 
 void TlsSrv::setCaBundle(const char *pem, size_t len) {
@@ -133,14 +138,10 @@ static TlsSrv::Result getContext(TlsContext **out, const char **what) {
 
     std::lock_guard<FMutex> cryptoGuard(cryptoLock);
     mbedtls_ssl_config_init(&ctx->config);
-    mbedtls_entropy_init(&ctx->entropy);
-    mbedtls_ctr_drbg_init(&ctx->drbg);
     mbedtls_x509_crt_init(&ctx->ca);
 
-    static const unsigned char personalization[] = "flintos_tls";
     bool ready = (
         psa_crypto_init() == PSA_SUCCESS &&
-        mbedtls_ctr_drbg_seed(&ctx->drbg, mbedtls_entropy_func, &ctx->entropy, personalization, sizeof(personalization) - 1) == 0 &&
         mbedtls_x509_crt_parse(&ctx->ca, (const unsigned char *)pem, len ? len : strlen(pem) + 1) >= 0 &&
         mbedtls_ssl_config_defaults(&ctx->config, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM, MBEDTLS_SSL_PRESET_DEFAULT) == 0
     );
@@ -148,8 +149,6 @@ static TlsSrv::Result getContext(TlsContext **out, const char **what) {
         System::free(fileBuf);
     if (!ready) {
         mbedtls_ssl_config_free(&ctx->config);
-        mbedtls_ctr_drbg_free(&ctx->drbg);
-        mbedtls_entropy_free(&ctx->entropy);
         mbedtls_x509_crt_free(&ctx->ca);
         delete ctx;
         *what = "Invalid CA bundle or TLS setup";
@@ -158,13 +157,13 @@ static TlsSrv::Result getContext(TlsContext **out, const char **what) {
 
     mbedtls_ssl_conf_authmode(&ctx->config, MBEDTLS_SSL_VERIFY_REQUIRED);
     mbedtls_ssl_conf_ca_chain(&ctx->config, &ctx->ca, NULL);
-    mbedtls_ssl_conf_rng(&ctx->config, mbedtls_ctr_drbg_random, &ctx->drbg);
+    mbedtls_ssl_conf_rng(&ctx->config, mbedtls_psa_get_random, MBEDTLS_PSA_RANDOM_STATE);
     tlsContext = ctx;
     *out = ctx;
     return TlsSrv::OK;
 }
 
-static bool getSocketAddress(Net::AddrInfo entry, uint16_t port, Net::SockAddr *address) {
+static bool getSocketAddress(Net::SockAddrInfo entry, uint16_t port, Net::SockAddr *address) {
     *address = {};
     address->port = port;
     switch (Net::getAddrFamily(entry)) {
@@ -198,18 +197,18 @@ static TlsSrv::Result connectSocket(TlsSrv::Socket *socket, const char *host, ui
     char service[6];
     snprintf(service, sizeof(service), "%u", (unsigned)port);
 
-    Net::AddrInfo addresses = Net::getAddrInfo(host, service);
+    Net::SockAddrInfo addresses = Net::getAddrInfo(host, service);
     TlsSrv::Result result = checkOpenDeadline(deadline, abort, arg);
     if (result == TlsSrv::OK && addresses == NULL)
         return TlsSrv::ERR_DNS;
 
-    for (Net::AddrInfo entry = addresses; entry != NULL && result == TlsSrv::OK;
+    for (Net::SockAddrInfo entry = addresses; entry != NULL && result == TlsSrv::OK;
          entry = Net::nextAddrInfo(entry)) {
         Net::SockAddr address;
         if (!getSocketAddress(entry, port, &address))
             continue;
-        int32_t fd = Net::socket(true);
-        if (fd < 0)
+        Net::SockHandle fd = Net::socket(true);
+        if (fd == NULL)
             continue;
 
         Net::SockError status = Net::connect(fd, &address);
@@ -232,7 +231,7 @@ static TlsSrv::Result connectSocket(TlsSrv::Socket *socket, const char *host, ui
     }
     if (addresses != NULL)
         Net::freeAddrInfo(addresses);
-    if (result == TlsSrv::OK && socket->fd < 0)
+    if (result == TlsSrv::OK && socket->fd == NULL)
         return TlsSrv::ERR_CONNECT;
     return result;
 }
@@ -352,8 +351,23 @@ TlsSrv::Result TlsSrv::open(const char *host, uint16_t port, uint32_t timeout, A
     if (!preparePeer(host, &ip, dnsName))
         return ERR_INVALID_HOST;
 
+    while (!clockReady.load(std::memory_order_acquire)) {
+        Result status = checkOpenDeadline(deadline, abort, abortArg);
+        if (status != OK) {
+            if (status == ERR_TIMEOUT)
+                *what = "Waiting for system clock synchronization";
+            return status;
+        }
+        int64_t remaining = deadline - System::getTimeMillis();
+        if (remaining > 0)
+            Thread::sleep(remaining < TIME_SYNC_POLL_MS ? (uint32_t)remaining : TIME_SYNC_POLL_MS);
+    }
+    Result status = checkOpenDeadline(deadline, abort, abortArg);
+    if (status != OK)
+        return status;
+
     TlsContext *ctx = NULL;
-    Result status = getContext(&ctx, what);
+    status = getContext(&ctx, what);
     if (status != OK)
         return status;
 
@@ -581,7 +595,7 @@ void TlsSrv::close(Socket *socket, bool notifyPeer) {
             Thread::sleep(POLL_MS);
         } while (System::getTimeMillis() < deadline);
     }
-    if (socket->fd >= 0)
+    if (socket->fd != NULL)
         Net::close(socket->fd);
     cryptoLock.lock();
     mbedtls_ssl_free(&socket->ssl);

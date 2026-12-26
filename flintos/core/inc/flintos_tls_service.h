@@ -54,6 +54,7 @@ public:
     };
     using AbortCallback = bool (*)(void *);
 
+    static void setClockReady(bool ready);
     static void setCaBundle(const char *pem, size_t len);
     static Result open(const char *host, uint16_t port, uint32_t timeout, AbortCallback abort, void *abortArg, Socket **socket, const char **what);
     static int read(Socket *socket, uint8_t *buf, size_t len);

@@ -1,13 +1,36 @@
 
 #include <string.h>
 #include "esp_wifi.h"
+#include "esp_netif_sntp.h"
+#include "flintos_tls_service.h"
 #include "flintos_hal_wifi_esp.h"
+
+static void onTimeSynchronized(struct timeval *) {
+    TlsSrv::setClockReady(true);
+}
+
+static void onStaConnected(void *arg, esp_event_base_t, int32_t, void *) {
+    ESP_ERROR_CHECK_WITHOUT_ABORT(esp_netif_create_ip6_linklocal((esp_netif_t *)arg));
+}
+
+static void onGotIp(void *, esp_event_base_t, int32_t, void *) {
+    ESP_ERROR_CHECK_WITHOUT_ABORT(esp_netif_sntp_start());
+}
 
 void EspWiFi::init(void) const {
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
+    TlsSrv::setClockReady(false);
+    esp_sntp_config_t sntp = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+    sntp.start = false;
+    sntp.wait_for_sync = false;
+    sntp.sync_cb = onTimeSynchronized;
+    ESP_ERROR_CHECK(esp_netif_sntp_init(&sntp));
+    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, onGotIp, NULL));
+
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-    esp_netif_create_default_wifi_sta();
+    esp_netif_t *sta = esp_netif_create_default_wifi_sta();
+    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_STA_CONNECTED, onStaConnected, sta));
     esp_netif_create_default_wifi_ap();
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));

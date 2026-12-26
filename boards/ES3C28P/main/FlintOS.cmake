@@ -26,7 +26,7 @@ set(FLINTOS_SRCS
     "../../../flintjvm/vm/src/flint_native_interface.cpp"
     "../../../flintjvm/vm/src/flint_zip_class_entry_cache.cpp"
 
-    "../../../flintjvm/impl/src/lwip_system_net_api.cpp"
+    "../../../flintjvm/impl/src/lwip_system_socket_api.cpp"
 
     "../../../flintjvm/native/common/src/flint_native.cpp"
     "../../../flintjvm/native/common/src/flint_native_common.cpp"
