@@ -1,122 +1,66 @@
-
-set(MBEDTLS_SRCS
-    "../../../comp/mbedtls/library/platform.c"
-    "../../../comp/mbedtls/library/platform_util.c"
-    "../../../comp/mbedtls/library/constant_time.c"
-    "../../../comp/mbedtls/library/error.c"
-
-    "../../../comp/mbedtls/library/aes.c"
-    "../../../comp/mbedtls/library/block_cipher.c"
-    "../../../comp/mbedtls/library/gcm.c"
-    "../../../comp/mbedtls/library/cipher.c"
-    "../../../comp/mbedtls/library/cipher_wrap.c"
-    "../../../comp/mbedtls/library/md.c"
-    "../../../comp/mbedtls/library/sha256.c"
-    "../../../comp/mbedtls/library/sha512.c"
-
-    "../../../comp/mbedtls/library/bignum.c"
-    "../../../comp/mbedtls/library/bignum_core.c"
-    "../../../comp/mbedtls/library/bignum_mod.c"
-    "../../../comp/mbedtls/library/bignum_mod_raw.c"
-    "../../../comp/mbedtls/library/ecp.c"
-    "../../../comp/mbedtls/library/ecp_curves.c"
-    "../../../comp/mbedtls/library/ecdh.c"
-    "../../../comp/mbedtls/library/ecdsa.c"
-    "../../../comp/mbedtls/library/rsa.c"
-    "../../../comp/mbedtls/library/rsa_alt_helpers.c"
-
-    "../../../comp/mbedtls/library/entropy.c"
-    "../../../comp/mbedtls/library/entropy_poll.c"
-    "../../../comp/mbedtls/library/ctr_drbg.c"
-
-    "../../../comp/mbedtls/library/hkdf.c"
-    "../../../comp/mbedtls/library/psa_crypto.c"
-    "../../../comp/mbedtls/library/psa_crypto_aead.c"
-    "../../../comp/mbedtls/library/psa_crypto_cipher.c"
-    "../../../comp/mbedtls/library/psa_crypto_client.c"
-    "../../../comp/mbedtls/library/psa_crypto_driver_wrappers_no_static.c"
-    "../../../comp/mbedtls/library/psa_crypto_ecp.c"
-    "../../../comp/mbedtls/library/psa_crypto_ffdh.c"
-    "../../../comp/mbedtls/library/psa_crypto_hash.c"
-    "../../../comp/mbedtls/library/psa_crypto_mac.c"
-    "../../../comp/mbedtls/library/psa_crypto_pake.c"
-    "../../../comp/mbedtls/library/psa_crypto_random.c"
-    "../../../comp/mbedtls/library/psa_crypto_rsa.c"
-    "../../../comp/mbedtls/library/psa_crypto_slot_management.c"
-    "../../../comp/mbedtls/library/psa_util.c"
-
-    "../../../comp/mbedtls/library/asn1parse.c"
-    "../../../comp/mbedtls/library/asn1write.c"
-    "../../../comp/mbedtls/library/oid.c"
-    "../../../comp/mbedtls/library/base64.c"
-    "../../../comp/mbedtls/library/pem.c"
-    "../../../comp/mbedtls/library/pk.c"
-    "../../../comp/mbedtls/library/pk_ecc.c"
-    "../../../comp/mbedtls/library/pk_wrap.c"
-    "../../../comp/mbedtls/library/pkparse.c"
-    "../../../comp/mbedtls/library/x509.c"
-    "../../../comp/mbedtls/library/x509_crt.c"
-
-    "../../../comp/mbedtls/library/mps_reader.c"
-    "../../../comp/mbedtls/library/ssl_ciphersuites.c"
-    "../../../comp/mbedtls/library/ssl_client.c"
-    "../../../comp/mbedtls/library/ssl_msg.c"
-    "../../../comp/mbedtls/library/ssl_tls.c"
-    "../../../comp/mbedtls/library/ssl_tls12_client.c"
-    "../../../comp/mbedtls/library/ssl_tls13_client.c"
-    "../../../comp/mbedtls/library/ssl_tls13_generic.c"
-    "../../../comp/mbedtls/library/ssl_tls13_keys.c"
-)
-
-set(MBEDTLS_INCS
-    "../../../comp/mbedtls/include"
-)
-
-get_filename_component(FLINT_MBEDTLS_CONFIG_FILE
-    "${CMAKE_CURRENT_LIST_DIR}/../../../flintos/core/inc/flintos_mbedtls_config.h"
-    ABSOLUTE
-)
-
-set(FLINT_MBEDTLS_RENAME_SCRIPT
-    "${CMAKE_CURRENT_LIST_DIR}/mbedtls_rename.cmake"
-)
-
 function(flint_link_mbedtls target)
-    if(NOT CMAKE_NM OR NOT CMAKE_OBJCOPY)
-        message(FATAL_ERROR "FlintOS needs the toolchain's nm and objcopy to isolate its mbedTLS symbols.")
+    get_filename_component(root "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../.." ABSOLUTE)
+    set(tls "${root}/comp/mbedtls")
+    set(psa "${tls}/tf-psa-crypto")
+    set(config "${root}/flintos/core/inc/flintos_mbedtls_config.h")
+    set(gen "${CMAKE_CURRENT_BINARY_DIR}/flint_tls")
+    set(rename "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/mbedtls_rename.cmake")
+    if(NOT EXISTS "${psa}/core/psa_crypto.c" OR NOT EXISTS "${tls}/framework/scripts/mbedtls_framework"
+       OR NOT EXISTS "${psa}/framework/scripts/mbedtls_framework")
+        message(FATAL_ERROR "Initialize comp/mbedtls, tf-psa-crypto and the Mbed TLS framework submodules")
     endif()
 
-    add_library(flint_mbedtls_unprefixed STATIC ${MBEDTLS_SRCS})
-    target_include_directories(flint_mbedtls_unprefixed BEFORE PRIVATE ${MBEDTLS_INCS})
-    target_compile_definitions(flint_mbedtls_unprefixed PRIVATE
-        MBEDTLS_CONFIG_FILE="${FLINT_MBEDTLS_CONFIG_FILE}"
-        FLINTOS_TLS_HAVE_TIME=1
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    set(generator "${Python3_EXECUTABLE}" -B)
+    execute_process(COMMAND ${generator} -c "import jinja2, jsonschema" RESULT_VARIABLE missing_modules ERROR_QUIET)
+    if(missing_modules)
+        message(FATAL_ERROR "Mbed TLS requires jinja2 and jsonschema in ${Python3_EXECUTABLE}. Install them or set -DPython3_EXECUTABLE to a prepared interpreter.")
+    endif()
+    set(wrappers "${gen}/psa_crypto_driver_wrappers_no_static.c")
+    foreach(stage before user final)
+        list(APPEND checks "${gen}/mbedtls_config_check_${stage}.h" "${gen}/tf_psa_crypto_config_check_${stage}.h")
+    endforeach()
+    file(GLOB inputs CONFIGURE_DEPENDS "${psa}/scripts/data_files/driver_templates/*" "${psa}/scripts/data_files/driver_jsons/*")
+    add_custom_command(
+        OUTPUT "${wrappers}" "${gen}/psa_crypto_driver_wrappers.h" ${checks}
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${gen}"
+        COMMAND ${generator} "${tls}/scripts/generate_config_checks.py" "${gen}"
+        COMMAND ${generator} "${psa}/scripts/generate_config_checks.py" "${gen}"
+        COMMAND ${generator} "${psa}/scripts/generate_driver_wrappers.py" "${gen}"
+        DEPENDS "${tls}/scripts/generate_config_checks.py" "${psa}/scripts/generate_config_checks.py"
+                "${psa}/scripts/generate_driver_wrappers.py" ${inputs}
+        WORKING_DIRECTORY "${tls}"
+        VERBATIM
     )
 
-    set(archive "${CMAKE_CURRENT_BINARY_DIR}/libflint_mbedtls.a")
-    set(header "${CMAKE_CURRENT_BINARY_DIR}/flintos_mbedtls_symbols.h")
-    add_custom_command(OUTPUT "${archive}" "${header}"
-        COMMAND "${CMAKE_COMMAND}"
-            "-DNM=${CMAKE_NM}"
-            "-DOBJCOPY=${CMAKE_OBJCOPY}"
-            "-DINPUT=$<TARGET_FILE:flint_mbedtls_unprefixed>"
-            "-DOUTPUT=${archive}"
-            "-DHEADER=${header}"
-            -P "${FLINT_MBEDTLS_RENAME_SCRIPT}"
-        DEPENDS flint_mbedtls_unprefixed "${FLINT_MBEDTLS_RENAME_SCRIPT}"
-        COMMENT "Isolating FlintOS mbedTLS and PSA symbols"
+    file(GLOB sources CONFIGURE_DEPENDS
+        "${tls}/library/*.c" "${psa}/core/*.c" "${psa}/drivers/builtin/src/*.c"
+        "${psa}/extras/*.c" "${psa}/platform/*.c" "${psa}/utilities/*.c"
+    )
+    list(FILTER sources EXCLUDE REGEX "/(psa_crypto_driver_wrappers_no_static|error|version_features|ssl_debug_helpers_generated)[.]c$")
+    set(includes "${gen}" "${tls}/include" "${psa}/include" "${psa}/drivers/builtin/include")
+    set(defines MBEDTLS_CONFIG_FILE="${config}" TF_PSA_CRYPTO_CONFIG_FILE="${config}")
+    add_library(flint_mbedtls_unprefixed STATIC ${sources} "${wrappers}")
+    target_include_directories(flint_mbedtls_unprefixed BEFORE PRIVATE ${includes}
+        "${tls}/library" "${psa}/core" "${psa}/dispatch" "${psa}/drivers/builtin/src"
+        "${psa}/drivers/pqcp/include" "${psa}/extras" "${psa}/platform" "${psa}/utilities"
+    )
+    target_compile_definitions(flint_mbedtls_unprefixed PRIVATE ${defines})
+
+    set(archive "${gen}/libflint_mbedtls.a")
+    set(header "${gen}/flintos_mbedtls_symbols.h")
+    add_custom_command(
+        OUTPUT "${archive}" "${header}"
+        COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}" "-DOBJCOPY=${CMAKE_OBJCOPY}"
+            "-DINPUT=$<TARGET_FILE:flint_mbedtls_unprefixed>" "-DOUTPUT=${archive}"
+            "-DHEADER=${header}" -P "${rename}"
+        DEPENDS flint_mbedtls_unprefixed "${rename}"
         VERBATIM
     )
     add_custom_target(flint_mbedtls DEPENDS "${archive}" "${header}")
-
     add_dependencies(${target} flint_mbedtls)
-    target_include_directories(${target} BEFORE PRIVATE
-        "${CMAKE_CURRENT_BINARY_DIR}"
-        ${MBEDTLS_INCS}
-    )
-    target_compile_definitions(${target} PRIVATE
-        MBEDTLS_CONFIG_FILE="${FLINT_MBEDTLS_CONFIG_FILE}"
-        FLINTOS_TLS_HAVE_TIME=1
+    set_source_files_properties("${root}/flintos/core/src/flintos_tls_service.cpp" PROPERTIES
+        INCLUDE_DIRECTORIES "${includes}" COMPILE_DEFINITIONS "${defines}"
     )
     target_link_libraries(${target} PRIVATE "${archive}")
 endfunction()

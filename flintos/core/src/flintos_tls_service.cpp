@@ -14,7 +14,7 @@ extern "C" {
 #include "mbedtls/net_sockets.h"
 #include "mbedtls/oid.h"
 #include "mbedtls/platform_time.h"
-#include "mbedtls/psa_util.h"
+#include "mbedtls/platform.h"
 #include "mbedtls/ssl.h"
 #include "mbedtls/x509_crt.h"
 #include "psa/crypto.h"
@@ -61,17 +61,25 @@ extern "C" mbedtls_ms_time_t mbedtls_ms_time(void) {
 }
 #endif
 
-extern "C" int mbedtls_hardware_poll(void *, unsigned char *output, size_t len, size_t *olen) {
-    *olen = 0;
-    while (*olen < len) {
+#if defined(MBEDTLS_PSA_DRIVER_GET_ENTROPY)
+extern "C" int mbedtls_platform_get_entropy(psa_driver_get_entropy_flags_t flags, size_t *estimateBits, unsigned char *output, size_t len) {
+    *estimateBits = 0;
+    if (flags != PSA_DRIVER_GET_ENTROPY_FLAGS_NONE)
+        return PSA_ERROR_NOT_SUPPORTED;
+    if (len > SIZE_MAX / 8)
+        return PSA_ERROR_INVALID_ARGUMENT;
+    size_t remaining = len;
+    while (remaining > 0) {
         uint32_t word = System::rand();
-        size_t remaining = len - *olen;
         size_t count = remaining < sizeof(word) ? remaining : sizeof(word);
-        memcpy(output + *olen, &word, count);
-        *olen += count;
+        memcpy(output, &word, count);
+        output += count;
+        remaining -= count;
     }
-    return 0;
+    *estimateBits = len * 8;
+    return PSA_SUCCESS;
 }
+#endif
 
 void TlsSrv::setClockReady(bool ready) {
     clockReady.store(ready, std::memory_order_release);
@@ -157,7 +165,6 @@ static TlsSrv::Result getContext(TlsContext **out, const char **what) {
 
     mbedtls_ssl_conf_authmode(&ctx->config, MBEDTLS_SSL_VERIFY_REQUIRED);
     mbedtls_ssl_conf_ca_chain(&ctx->config, &ctx->ca, NULL);
-    mbedtls_ssl_conf_rng(&ctx->config, mbedtls_psa_get_random, MBEDTLS_PSA_RANDOM_STATE);
     tlsContext = ctx;
     *out = ctx;
     return TlsSrv::OK;
@@ -333,7 +340,7 @@ static TlsSrv::Result handshake(TlsSrv::Socket *socket, int64_t deadline, TlsSrv
             return TlsSrv::ERR_TIMEOUT;
         if (result == MBEDTLS_ERR_X509_CERT_VERIFY_FAILED)
             return TlsSrv::ERR_CERT_VERIFY;
-        if (result == MBEDTLS_ERR_SSL_ALLOC_FAILED)
+        if (result == PSA_ERROR_INSUFFICIENT_MEMORY)
             return TlsSrv::ERR_NO_MEM;
         if (!wantsIO(result))
             return TlsSrv::ERR_HANDSHAKE;
@@ -400,7 +407,7 @@ TlsSrv::Result TlsSrv::open(const char *host, uint16_t port, uint32_t timeout, A
         }
     }
     else
-        status = result == MBEDTLS_ERR_SSL_ALLOC_FAILED ? ERR_NO_MEM : ERR_TLS_INIT;
+        status = result == PSA_ERROR_INSUFFICIENT_MEMORY ? ERR_NO_MEM : ERR_TLS_INIT;
     close(socket);
     return status;
 }
@@ -516,31 +523,32 @@ static void reverseDn(char *dst, size_t size, const char *src) {
     dst[out] = '\0';
 }
 
-static const char *digestName(mbedtls_md_type_t md) {
-    switch (md) {
-        case MBEDTLS_MD_MD5:    return "MD5";
-        case MBEDTLS_MD_SHA1:   return "SHA1";
-        case MBEDTLS_MD_SHA224: return "SHA224";
-        case MBEDTLS_MD_SHA256: return "SHA256";
-        case MBEDTLS_MD_SHA384: return "SHA384";
-        case MBEDTLS_MD_SHA512: return "SHA512";
-        default:                return NULL;
-    }
-}
+struct SignatureAlgorithm {
+    const char *oid;
+    const char *name;
+    size_t len;
+
+    template<size_t N>
+    constexpr SignatureAlgorithm(const char (&oid)[N], const char *name) : oid(oid), name(name), len(N - 1) {}
+};
 
 static void signatureAlgorithmName(char *dst, size_t size, const mbedtls_x509_crt *crt) {
-    mbedtls_md_type_t md = MBEDTLS_MD_NONE;
-    mbedtls_pk_type_t pk = MBEDTLS_PK_NONE;
-    dst[0] = '\0';
-    if (mbedtls_oid_get_sig_alg(&crt->sig_oid, &md, &pk) == 0) {
-        if (pk == MBEDTLS_PK_RSASSA_PSS) {
-            copyString(dst, size, "RSASSA-PSS");
-            return;
-        }
-        const char *mdn = digestName(md);
-        const char *pkn = (pk == MBEDTLS_PK_RSA) ? "RSA" : (pk == MBEDTLS_PK_ECDSA) ? "ECDSA" : NULL;
-        if (mdn != NULL && pkn != NULL) {
-            (void)snprintf(dst, size, "%swith%s", mdn, pkn);
+    static constexpr SignatureAlgorithm algorithms[] = {
+        {MBEDTLS_OID_PKCS1_SHA256, "SHA256withRSA"},
+        {MBEDTLS_OID_PKCS1_SHA384, "SHA384withRSA"},
+        {MBEDTLS_OID_PKCS1_SHA512, "SHA512withRSA"},
+        {MBEDTLS_OID_PKCS1_SHA224, "SHA224withRSA"},
+        {MBEDTLS_OID_PKCS1_SHA1,   "SHA1withRSA"},
+        {MBEDTLS_OID_RSASSA_PSS,   "RSASSA-PSS"},
+        {MBEDTLS_OID_ECDSA_SHA256, "SHA256withECDSA"},
+        {MBEDTLS_OID_ECDSA_SHA384, "SHA384withECDSA"},
+        {MBEDTLS_OID_ECDSA_SHA512, "SHA512withECDSA"},
+        {MBEDTLS_OID_ECDSA_SHA224, "SHA224withECDSA"},
+        {MBEDTLS_OID_ECDSA_SHA1,   "SHA1withECDSA"}
+    };
+    for (const auto &alg : algorithms) {
+        if (crt->sig_oid.len == alg.len && memcmp(crt->sig_oid.p, alg.oid, crt->sig_oid.len) == 0) {
+            copyString(dst, size, alg.name);
             return;
         }
     }

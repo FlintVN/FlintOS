@@ -1,55 +1,54 @@
-
 #ifndef __FLINTOS_MBEDTLS_CONFIG_H
 #define __FLINTOS_MBEDTLS_CONFIG_H
 
-#define MBEDTLS_NO_PLATFORM_ENTROPY
 #define MBEDTLS_PLATFORM_C
-#define MBEDTLS_ENTROPY_HARDWARE_ALT
+#define MBEDTLS_HAVE_TIME
+#define MBEDTLS_HAVE_TIME_DATE
+#define MBEDTLS_PSA_CRYPTO_C
+#define MBEDTLS_PSA_KEY_SLOT_COUNT 16
+#define MBEDTLS_CTR_DRBG_C
 
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
-#define MBEDTLS_HAVE_TIME
-#define MBEDTLS_HAVE_TIME_DATE
-#elif defined(FLINTOS_TLS_HAVE_TIME) && FLINTOS_TLS_HAVE_TIME
-#define MBEDTLS_HAVE_TIME
-#define MBEDTLS_HAVE_TIME_DATE
+#define MBEDTLS_PSA_BUILTIN_GET_ENTROPY
+#else
+#define MBEDTLS_PSA_DRIVER_GET_ENTROPY
 #define MBEDTLS_PLATFORM_MS_TIME_ALT
 #endif
 
-#define MBEDTLS_AES_C
 #define MBEDTLS_AES_ROM_TABLES
 #define MBEDTLS_AES_FEWER_TABLES
-#define MBEDTLS_GCM_C
-#define MBEDTLS_CIPHER_C
-#define MBEDTLS_MD_C
-
-#define MBEDTLS_SHA224_C
-#define MBEDTLS_SHA256_C
-#define MBEDTLS_SHA384_C
-#define MBEDTLS_SHA512_C
-
-#define MBEDTLS_BIGNUM_C
-#define MBEDTLS_ECP_C
 #define MBEDTLS_ECP_NIST_OPTIM
-#define MBEDTLS_ECP_DP_SECP256R1_ENABLED
-#define MBEDTLS_ECP_DP_SECP384R1_ENABLED
-#define MBEDTLS_ECP_DP_CURVE25519_ENABLED
-#define MBEDTLS_ECDH_C
-#define MBEDTLS_ECDSA_C
 
-#define MBEDTLS_RSA_C
-#define MBEDTLS_PKCS1_V15
-#define MBEDTLS_PKCS1_V21
+#define PSA_WANT_KEY_TYPE_AES                    1
+#define PSA_WANT_KEY_TYPE_HMAC                   1
+#define PSA_WANT_KEY_TYPE_DERIVE                 1
+#define PSA_WANT_KEY_TYPE_RSA_KEY_PAIR_BASIC     1
+#define PSA_WANT_KEY_TYPE_RSA_PUBLIC_KEY         1
+#define PSA_WANT_KEY_TYPE_ECC_PUBLIC_KEY         1
+#define PSA_WANT_KEY_TYPE_ECC_KEY_PAIR_BASIC     1
+#define PSA_WANT_KEY_TYPE_ECC_KEY_PAIR_IMPORT    1
+#define PSA_WANT_KEY_TYPE_ECC_KEY_PAIR_GENERATE  1
 
-#define MBEDTLS_ENTROPY_C
-#define MBEDTLS_CTR_DRBG_C
-
-#define MBEDTLS_PSA_CRYPTO_C
-#define MBEDTLS_HKDF_C
-#define MBEDTLS_PSA_KEY_SLOT_COUNT 16
+#define PSA_WANT_ALG_ECB_NO_PADDING              1
+#define PSA_WANT_ALG_GCM                         1
+#define PSA_WANT_ALG_HMAC                        1
+#define PSA_WANT_ALG_SHA_224                     1
+#define PSA_WANT_ALG_SHA_256                     1
+#define PSA_WANT_ALG_SHA_384                     1
+#define PSA_WANT_ALG_SHA_512                     1
+#define PSA_WANT_ALG_HKDF_EXTRACT                1
+#define PSA_WANT_ALG_HKDF_EXPAND                 1
+#define PSA_WANT_ALG_TLS12_PRF                   1
+#define PSA_WANT_ALG_RSA_PKCS1V15_SIGN           1
+#define PSA_WANT_ALG_RSA_PSS                     1
+#define PSA_WANT_ALG_ECDH                        1
+#define PSA_WANT_ALG_ECDSA                       1
+#define PSA_WANT_ECC_SECP_R1_256                 1
+#define PSA_WANT_ECC_SECP_R1_384                 1
+#define PSA_WANT_ECC_MONTGOMERY_255              1
 
 #define MBEDTLS_ASN1_PARSE_C
 #define MBEDTLS_ASN1_WRITE_C
-#define MBEDTLS_OID_C
 #define MBEDTLS_BASE64_C
 #define MBEDTLS_PEM_PARSE_C
 #define MBEDTLS_PK_C
@@ -73,7 +72,5 @@
 
 #define MBEDTLS_SSL_IN_CONTENT_LEN  16384
 #define MBEDTLS_SSL_OUT_CONTENT_LEN 4096
-
-#define MBEDTLS_ERROR_C
 
 #endif

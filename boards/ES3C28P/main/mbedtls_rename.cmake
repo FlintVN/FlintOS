@@ -7,7 +7,7 @@ execute_process(
 )
 
 string(REGEX MATCHALL "[A-Za-z_][A-Za-z0-9_]* [A-Za-z] [0-9a-fA-F]+" definitions "${symbols}")
-set(names mbedtls_hardware_poll mbedtls_ms_time)
+set(names mbedtls_platform_get_entropy mbedtls_ms_time)
 foreach(definition IN LISTS definitions)
     string(REGEX MATCH "^[^ ]+" name "${definition}")
     list(APPEND names "${name}")
