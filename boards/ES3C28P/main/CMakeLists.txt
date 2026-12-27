@@ -12,6 +12,7 @@ set(priv_requires
     esp_timer
     nvs_flash
     esp_wifi
+    mbedtls
 )
 
 if(CONFIG_EXAMPLE_STORAGE_MEDIA_SPIFLASH)
