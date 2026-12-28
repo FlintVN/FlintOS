@@ -26,7 +26,8 @@ set(FLINTOS_SRCS
     "../../../flintjvm/vm/src/flint_native_interface.cpp"
     "../../../flintjvm/vm/src/flint_zip_class_entry_cache.cpp"
 
-    "../../../flintjvm/impl/src/lwip_system_net_api.cpp"
+    "../../../flintjvm/impl/src/mbedtls_tls_api.cpp"
+    "../../../flintjvm/impl/src/lwip_system_socket_api.cpp"
 
     "../../../flintjvm/native/common/src/flint_native.cpp"
     "../../../flintjvm/native/common/src/flint_native_common.cpp"
@@ -53,6 +54,7 @@ set(FLINTOS_SRCS
     "../../../flintjvm/native/base/src/flint_native_crc32.cpp"
     "../../../flintjvm/native/base/src/flint_native_inflater.cpp"
 
+    "../../../flintjvm/native/net/src/flint_native_tls_socket.cpp"
     "../../../flintjvm/native/net/src/flint_native_flint_socket_impl.cpp"
     "../../../flintjvm/native/net/src/flint_native_flint_inet_address_impl.cpp"
     "../../../flintjvm/native/net/src/flint_native_flint_socket_input_stream.cpp"

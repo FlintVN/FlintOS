@@ -1091,8 +1091,9 @@ jvoid NativeMidiSynth_Close0(FNIEnv *env, jobject obj) {
     JMidiSynth *synth = (JMidiSynth *)obj;
     Hook *hook = (Hook *)synth->getHandle();
     if (hook != (Hook *)-1) {
+        void *handle = hook->getHandle();
         ((FExec *)env)->getFlint()->removeShutdownHook(hook);
-        FlintAPI::System::free(hook->getHandle());
+        FlintAPI::System::free(handle);
         synth->setHandle(-1);
     }
 }

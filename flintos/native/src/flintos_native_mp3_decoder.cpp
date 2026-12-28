@@ -120,8 +120,9 @@ jvoid NativeMp3Decoder_Close(FNIEnv *env, jobject obj) {
     JMp3Decoder *decoder = (JMp3Decoder *)obj;
     Hook *hook = (Hook *)decoder->getHandle();
     if (hook != (Hook *)-1) {
+        void *handle = hook->getHandle();
         ((FExec *)env)->getFlint()->removeShutdownHook(hook);
-        FlintAPI::System::free(hook->getHandle());
+        FlintAPI::System::free(handle);
         decoder->setHandle(-1);
     }
 }
