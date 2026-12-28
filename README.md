@@ -44,4 +44,4 @@ git clone --recursive https://github.com/FlintVN/FlintOS.git
 
 ## License
 
-[MIT](LICENSE) © 2026 FlintVN
+[GNU GPL v3](LICENSE) © 2026 FlintVN
