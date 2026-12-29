@@ -1,4 +1,4 @@
-package flint.util;
+package flint.media;
 
 import java.io.FilterInputStream;
 import java.io.InputStream;

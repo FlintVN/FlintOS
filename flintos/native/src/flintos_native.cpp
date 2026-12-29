@@ -23,8 +23,7 @@ static constexpr NativeClass ESP_NATIVE_CLASS_LIST[] = {
     NATIVE_CLASS("flint/media/AudioTrack",                audioTrackMethods),
     NATIVE_CLASS("flint/media/AudioManager",              audioManagerMethods),
     NATIVE_CLASS("flint/media/MidiSynth",                 midiSynthMethods),
-
-    NATIVE_CLASS("flint/util/Mp3Decoder",                 mp3DecoderMethods),
+    NATIVE_CLASS("flint/media/Mp3Decoder",                mp3DecoderMethods),
 
     NATIVE_CLASS("flint/system/FlintOS",                  flintOsMethods),
     NATIVE_CLASS("flint/system/Process",                  processMethods),

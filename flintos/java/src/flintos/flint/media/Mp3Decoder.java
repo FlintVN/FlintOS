@@ -1,4 +1,4 @@
-package flint.util;
+package flint.media;
 
 public class Mp3Decoder implements AutoCloseable {
     private long handle = -1;
