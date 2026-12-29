@@ -553,7 +553,7 @@ public abstract class FlintUI extends View {
                     return img;
                 }
             }
-            return Image.create(name);
+            return Image.create(name, mutable);
         }
         catch (IOException ex) {
             return null;
