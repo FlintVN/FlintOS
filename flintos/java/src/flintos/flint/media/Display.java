@@ -1,24 +1,14 @@
 package flint.media;
 
 import flint.drawing.Graphics;
+import flint.internal.drawing.DisplayGraphics;
 
 public class Display {
-    private int width;
-    private int height;
-    private byte[] buffer;
-    private Graphics g;
+    private static volatile Graphics g;
 
-    public Display(int width, int height) {
-        if (width < 0 || height < 0)
-            throw new IllegalArgumentException("width and height must be non-negative: width=" + width + ", height=" + height);
-        this.width = width;
-        this.height = height;
-        this.buffer = new byte[width * height * 2];
-    }
+    public static native int getWidth();
 
-    public static native int getPrimaryWidth();
-
-    public static native int getPrimaryHeight();
+    public static native int getHeight();
 
     public static native boolean isForeground();
 
@@ -26,25 +16,23 @@ public class Display {
 
     public static native void setBrightness(int value);
 
-    public int getWidth() {
-        return width;
+    public static native void present();
+
+    public static native void present(int x, int y, int w, int h);
+
+    public static Graphics createGraphics() {
+        if (g != null)
+            return g;
+        return createGraphics0();
     }
 
-    public int getHeight() {
-        return height;
-    }
-
-    public byte[] getBuffer() {
-        return buffer;
-    }
-
-    public native void present();
-
-    public native void present(int x, int y, int w, int h);
-
-    public Graphics createGraphics() {
+    private static synchronized Graphics createGraphics0() {
         if (g == null)
-            g = Graphics.create(width, height, buffer);
+            g = DisplayGraphics.getGraphicsFactory().createGraphic(getWidth(), getHeight());
         return g;
+    }
+
+    private Display() {
+
     }
 }

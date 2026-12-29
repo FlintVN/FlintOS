@@ -4,7 +4,6 @@ import flint.drawing.Font;
 import flint.drawing.Point;
 import flint.drawing.Image;
 import flint.drawing.Graphics;
-import flint.drawing.Rgb565Image;
 import flint.drawing.ImageDecoder;
 import flint.drawing.GraphicsFactory;
 

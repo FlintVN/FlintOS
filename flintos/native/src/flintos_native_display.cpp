@@ -12,12 +12,12 @@ public:
     jbyteArray getBuffer() { return (jbyteArray)getFieldByIndex(2)->getObj(); }
 };
 
-jint NativeDisplay_GetPrimaryWidth(FNIEnv *env) {
+jint NativeDisplay_GetWidth(FNIEnv *env) {
     (void)env;
     return DISPLAY_WIDTH;
 }
 
-jint NativeDisplay_GetPrimaryHeight(FNIEnv *env) {
+jint NativeDisplay_GetHeight(FNIEnv *env) {
     (void)env;
     return DISPLAY_HEIGHT;
 }
@@ -38,36 +38,16 @@ jvoid NativeDisplay_SetBrightness(FNIEnv *env, jint value) {
     }
 }
 
-jvoid NativeDisplay_Present1(FNIEnv *env, jobject obj) {
-    if (FlintOS::isForeground((FProcess *)((FExec *)env)->getFlint(), false)) {
-        JDisplay *disp = (JDisplay *)obj;
-        DisplaySrv::Surface surf;
-        surf.invalid.x = 0;
-        surf.invalid.y = 0;
-        surf.invalid.width = disp->getWidth();
-        surf.invalid.height = disp->getHeight();
-        surf.width = disp->getWidth();
-        surf.height = disp->getHeight();
-        surf.buffer = (uint8_t *)disp->getBuffer()->getData();
-        DisplaySrv::present(&surf);
-    }
+jvoid NativeDisplay_Present1(FNIEnv *env) {
+    if (FlintOS::isForeground((FProcess *)((FExec *)env)->getFlint(), false))
+        DisplaySrv::present(0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
     else
-        FlintAPI::Thread::sleep(1);
+        FlintAPI::Thread::yield();
 }
 
-jvoid NativeDisplay_Present2(FNIEnv *env, jobject obj, jint x, jint y, jint w, jint h) {
-    if (FlintOS::isForeground((FProcess *)((FExec *)env)->getFlint(), false)) {
-        JDisplay *disp = (JDisplay *)obj;
-        DisplaySrv::Surface surf;
-        surf.invalid.x = x;
-        surf.invalid.y = y;
-        surf.invalid.width = w;
-        surf.invalid.height = h;
-        surf.width = disp->getWidth();
-        surf.height = disp->getHeight();
-        surf.buffer = (uint8_t *)disp->getBuffer()->getData();
-        DisplaySrv::present(&surf);
-    }
+jvoid NativeDisplay_Present2(FNIEnv *env, jint x, jint y, jint w, jint h) {
+    if (FlintOS::isForeground((FProcess *)((FExec *)env)->getFlint(), false))
+        DisplaySrv::present(x, y, w, h);
     else
-        FlintAPI::Thread::sleep(1);
+        FlintAPI::Thread::yield();
 }

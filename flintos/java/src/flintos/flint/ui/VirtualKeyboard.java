@@ -400,7 +400,7 @@ public class VirtualKeyboard extends View implements FrameCallback {
 
     @Override
     protected void updateActualWidth(int availableW) {
-        int w = Display.getPrimaryWidth();
+        int w = Display.getWidth();
         actualWidth = w;
         int unitW = w / 10;
         int kw = unitW - (KEY_MARGIN << 1);
@@ -422,7 +422,7 @@ public class VirtualKeyboard extends View implements FrameCallback {
     @Override
     protected void updateActualHeight(int availableH) {
         int unitH;
-        if (Display.getPrimaryHeight() >= Display.getPrimaryWidth())
+        if (Display.getHeight() >= Display.getWidth())
             unitH = actualWidth / 10 * 13 / 10;
         else
             unitH = actualWidth / 10 * 10 / 13;
