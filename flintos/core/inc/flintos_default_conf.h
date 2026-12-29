@@ -27,6 +27,11 @@
     #warning "DISPLAY_HEIGHT is not defined. Default value will be used"
 #endif /* DISPLAY_HEIGHT */
 
+#ifndef DISPLAY_BYTES_PER_PIXEL
+    #define DISPLAY_BYTES_PER_PIXEL     sizeof(uint16_t)
+    #warning "DISPLAY_BYTES_PER_PIXEL is not defined. Default value will be used"
+#endif /* DISPLAY_BYTES_PER_PIXEL */
+
 #ifndef DISPLAY_FREQ
     #define DISPLAY_FREQ                60
     #warning "DISPLAY_FREQ is not defined. Default value will be used"

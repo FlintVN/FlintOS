@@ -23,6 +23,10 @@ static inline __attribute__((always_inline)) uint16_t colorRgb565(uint32_t rgb88
 }
 
 jobject NativeDisplayGraphicsFactory_CreateImage1(FNIEnv *env, jobject obj, jint w, jint h) {
+    if (w <= 0 || h <= 0) {
+        env->throwNew(env->findClass("java/lang/IllegalArgumentException"), "width and height must be greater than zero");
+        return NULL;
+    }
     uint32_t len = w * h;
     jbyteArray d = env->newByteArray(len * 2);
     if (d == NULL) return NULL;

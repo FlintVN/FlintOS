@@ -33,6 +33,7 @@ static void flintTerminated(Flint *flint) {
         homeApp = NULL;
     if (process == currentForeground) {
         currentForeground = homeApp;
+        DisplaySrv::resetDirty();
         if (currentForeground != NULL)
             currentForeground->getEventQueue()->postEvent(&foregroundEvent);
     }
@@ -394,7 +395,10 @@ bool FlintOS::isForeground(FProcess *process, bool checkOnly) {
     if (process == allowForeground) {
         if (currentForeground != NULL && currentForeground != process)
             currentForeground->getEventQueue()->postEvent(&backgroundEvent);
-        currentForeground = allowForeground;
+        if (currentForeground != allowForeground) {
+            currentForeground = allowForeground;
+            DisplaySrv::resetDirty();
+        }
         ret = true;
     }
     else

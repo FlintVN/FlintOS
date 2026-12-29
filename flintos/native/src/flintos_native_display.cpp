@@ -1,6 +1,5 @@
 
 #include "flintos.h"
-#include "flint_array_object.h"
 #include "flintos_default_conf.h"
 #include "flintos_native_display.h"
 #include "flintos_display_service.h"
@@ -39,15 +38,11 @@ jvoid NativeDisplay_SetBrightness(FNIEnv *env, jint value) {
 }
 
 jvoid NativeDisplay_Present1(FNIEnv *env) {
-    if (FlintOS::isForeground((FProcess *)((FExec *)env)->getFlint(), false))
-        DisplaySrv::present(0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
-    else
-        FlintAPI::Thread::yield();
+    if (!DisplaySrv::present((FProcess *)((FExec *)env)->getFlint(), 0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT))
+        FlintAPI::Thread::sleep(1);
 }
 
 jvoid NativeDisplay_Present2(FNIEnv *env, jint x, jint y, jint w, jint h) {
-    if (FlintOS::isForeground((FProcess *)((FExec *)env)->getFlint(), false))
-        DisplaySrv::present(x, y, w, h);
-    else
-        FlintAPI::Thread::yield();
+    if (!DisplaySrv::present((FProcess *)((FExec *)env)->getFlint(), x, y, w, h))
+        FlintAPI::Thread::sleep(1);
 }

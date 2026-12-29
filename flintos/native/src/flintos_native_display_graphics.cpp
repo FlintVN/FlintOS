@@ -1,7 +1,9 @@
 
+#include "flintos.h"
 #include "flint_java_string.h"
 #include "flint_array_object.h"
 #include "flint_rgb565_gfx.h"
+#include "flintos_display_service.h"
 #include "flintos_native_display_graphics.h"
 
 typedef class : public JObject {
@@ -14,19 +16,22 @@ public:
     int32_t getClipY1() { return getFieldByIndex(5)->getInt32(); }
     int32_t getClipX2() { return getClipX1() + getFieldByIndex(6)->getInt32() - 1; }
     int32_t getClipY2() { return getClipY1() + getFieldByIndex(7)->getInt32() - 1; }
-    uint8_t *getData() { return (uint8_t *)((jbyteArray)getFieldByIndex(8)->getObj())->getData(); }
+    uint8_t *getData() {
+        jbyteArray byteArray = (jbyteArray)getFieldByIndex(8)->getObj();
+        return byteArray == NULL ? NULL : (uint8_t *)byteArray->getData();
+    }
 } *JDisplayGfx;
 
 class DisplayGfxInitHelper : public Rgb565Gfx {
 public:
-    DisplayGfxInitHelper(JDisplayGfx jgfx) : Rgb565Gfx(
+    DisplayGfxInitHelper(JDisplayGfx jgfx, uint8_t *buff) : Rgb565Gfx(
         jgfx->getW(),
         jgfx->getH(),
         jgfx->getClipX1(),
         jgfx->getClipY1(),
         jgfx->getClipX2(),
         jgfx->getClipY2(),
-        jgfx->getData()
+        buff
     ) {
 
     }
@@ -36,19 +41,34 @@ static inline __attribute__((always_inline)) uint32_t colorRgb565(uint32_t rgb88
     return __builtin_bswap16(((rgb888 >> 8) & 0xF800) | ((rgb888 >> 5) & 0x07E0) | ((rgb888 >> 3) & 0x1F)) | (rgb888 & 0xFF000000);
 }
 
+static inline __attribute__((always_inline)) uint8_t *getGraphicsBuffer(FNIEnv *env, jobject obj) {
+    uint8_t *buff = ((JDisplayGfx)obj)->getData();
+    if (buff != NULL)
+        return buff;
+    else if (FlintOS::isForeground((FProcess *)((FExec *)env)->getFlint(), false))
+        return DisplaySrv::getFrameBuffer();
+    return NULL;
+}
+
 jvoid NativeDisplayGraphics_Clear1(FNIEnv *env, jobject obj) {
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     g.clear(0);
 }
 
 jvoid NativeDisplayGraphics_Clear2(FNIEnv *env, jobject obj, jint c) {
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jint color = colorRgb565(c);
     g.clear(color);
 }
 
 jvoid NativeDisplayGraphics_Clear3(FNIEnv *env, jobject obj, jint x, jint y, jint w, jint h) {
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     if ((x | y) == 0 && w == g.width && h == g.height)
         g.clear(0);
     else
@@ -56,7 +76,9 @@ jvoid NativeDisplayGraphics_Clear3(FNIEnv *env, jobject obj, jint x, jint y, jin
 }
 
 jvoid NativeDisplayGraphics_Clear4(FNIEnv *env, jobject obj, jint c, jint x, jint y, jint w, jint h) {
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jint color = colorRgb565(c);
     if ((x | y) == 0 && w == g.width && h == g.height)
         g.clear(color);
@@ -65,7 +87,9 @@ jvoid NativeDisplayGraphics_Clear4(FNIEnv *env, jobject obj, jint c, jint x, jin
 }
 
 jvoid NativeDisplayGraphics_DrawLine(FNIEnv *env, jobject obj, jint c, jint x1, jint y1, jint x2, jint y2) {
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jint color = colorRgb565(c);
     jint ox = ((JDisplayGfx)obj)->getX();
     jint oy = ((JDisplayGfx)obj)->getY();
@@ -73,7 +97,9 @@ jvoid NativeDisplayGraphics_DrawLine(FNIEnv *env, jobject obj, jint c, jint x1, 
 }
 
 jvoid NativeDisplayGraphics_DrawRect(FNIEnv *env, jobject obj, jint c, jint x, jint y, jint w, jint h) {
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jint color = colorRgb565(c);
     jint ox = ((JDisplayGfx)obj)->getX();
     jint oy = ((JDisplayGfx)obj)->getY();
@@ -81,7 +107,9 @@ jvoid NativeDisplayGraphics_DrawRect(FNIEnv *env, jobject obj, jint c, jint x, j
 }
 
 jvoid NativeDisplayGraphics_FillRect(FNIEnv *env, jobject obj, jint c, jint x, jint y, jint w, jint h) {
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jint color = colorRgb565(c);
     jint ox = ((JDisplayGfx)obj)->getX();
     jint oy = ((JDisplayGfx)obj)->getY();
@@ -89,7 +117,9 @@ jvoid NativeDisplayGraphics_FillRect(FNIEnv *env, jobject obj, jint c, jint x, j
 }
 
 jvoid NativeDisplayGraphics_DrawRoundRect(FNIEnv *env, jobject obj, jint c, jint x, jint y, jint w, jint h, jint r1, jint r2, jint r3, jint r4) {
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jint color = colorRgb565(c);
     jint ox = ((JDisplayGfx)obj)->getX();
     jint oy = ((JDisplayGfx)obj)->getY();
@@ -104,7 +134,9 @@ jvoid NativeDisplayGraphics_DrawRoundRect(FNIEnv *env, jobject obj, jint c, jint
 }
 
 jvoid NativeDisplayGraphics_FillRoundRect(FNIEnv *env, jobject obj, jint c, jint x, jint y, jint w, jint h, jint r1, jint r2, jint r3, jint r4) {
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jint color = colorRgb565(c);
     jint ox = ((JDisplayGfx)obj)->getX();
     jint oy = ((JDisplayGfx)obj)->getY();
@@ -119,7 +151,9 @@ jvoid NativeDisplayGraphics_FillRoundRect(FNIEnv *env, jobject obj, jint c, jint
 }
 
 jvoid NativeDisplayGraphics_DrawEllipse(FNIEnv *env, jobject obj, jint c, jint x, jint y, jint w, jint h) {
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jint color = colorRgb565(c);
     jint ox = ((JDisplayGfx)obj)->getX();
     jint oy = ((JDisplayGfx)obj)->getY();
@@ -127,7 +161,9 @@ jvoid NativeDisplayGraphics_DrawEllipse(FNIEnv *env, jobject obj, jint c, jint x
 }
 
 jvoid NativeDisplayGraphics_FillEllipse(FNIEnv *env, jobject obj, jint c, jint x, jint y, jint w, jint h) {
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jint color = colorRgb565(c);
     jint ox = ((JDisplayGfx)obj)->getX();
     jint oy = ((JDisplayGfx)obj)->getY();
@@ -155,7 +191,9 @@ jvoid NativeDisplayGraphics_DrawChar(FNIEnv *env, jobject obj, jchar ch, jobject
         env->throwNew(env->findClass("java/lang/NullPointerException"), "font cannot be null");
         return;
     }
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     Font *f = (Font *)((jbyteArray)font->getFieldByIndex(0)->getObj())->getData();
     jint color = colorRgb565(c);
     jint ox = ((JDisplayGfx)obj)->getX();
@@ -169,7 +207,9 @@ jvoid NativeDisplayGraphics_DrawString(FNIEnv *env, jobject obj, jstring str, jo
         env->throwNew(env->findClass("java/lang/NullPointerException"), "font cannot be null");
         return;
     }
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     Font *f = (Font *)((jbyteArray)font->getFieldByIndex(0)->getObj())->getData();
     jint color = colorRgb565(c);
     jint ox = ((JDisplayGfx)obj)->getX();
@@ -185,7 +225,9 @@ jvoid NativeDisplayGraphics_DrawImage1(FNIEnv *env, jobject obj, jobject img, ji
         env->throwNew(env->findClass("java/lang/NullPointerException"), "img cannot be null");
         return;
     }
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jbool hasAlpha = img->getFieldByIndex(0)->getInt32();
     jint imgw = img->getFieldByIndex(1)->getInt32();
     jint imgh = img->getFieldByIndex(2)->getInt32();
@@ -201,7 +243,9 @@ jvoid NativeDisplayGraphics_DrawImage2(FNIEnv *env, jobject obj, jobject img, ji
         env->throwNew(env->findClass("java/lang/NullPointerException"), "img cannot be null");
         return;
     }
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jbool hasAlpha = img->getFieldByIndex(0)->getInt32();
     jint imgw = img->getFieldByIndex(1)->getInt32();
     jint imgh = img->getFieldByIndex(2)->getInt32();
@@ -227,7 +271,9 @@ jvoid NativeDisplayGraphics_DrawRgb(FNIEnv *env, jobject obj, jintArray rgb, jin
         return;
     }
 
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jint ox = ((JDisplayGfx)obj)->getX();
     jint oy = ((JDisplayGfx)obj)->getY();
     uint32_t *pixels = &((uint32_t *)rgb->getData())[offset];
@@ -257,7 +303,9 @@ jvoid NativeDisplayGraphics_DrawRegion(FNIEnv *env, jobject obj, jobject src, ji
     }
     if (sw == 0 || sh == 0) return;
 
-    DisplayGfxInitHelper g((JDisplayGfx)obj);
+    uint8_t *buff = getGraphicsBuffer(env, obj);
+    if (buff == NULL) return;
+    DisplayGfxInitHelper g((JDisplayGfx)obj, buff);
     jint ox = ((JDisplayGfx)obj)->getX();
     jint oy = ((JDisplayGfx)obj)->getY();
     Image cimg(hasAlpha, imgw, imgh, srcData->getData());

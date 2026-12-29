@@ -6,23 +6,12 @@
 
 class DisplaySrv {
 public:
-    typedef struct {
-        struct {
-            int32_t x;
-            int32_t y;
-            int32_t width;
-            int32_t height;
-        } invalid;
-
-        int32_t width;
-        int32_t height;
-        uint8_t *buffer;
-    } Surface;
-
     static void mainTask(void);
     static uint8_t getBrightness(void);
     static void setBrightness(uint8_t value);
-    static void present(Surface *surf);
+    static bool present(class FProcess *process, int32_t x, int32_t y, int32_t w, int32_t h);
+    static void resetDirty(void);
+    static uint8_t *getFrameBuffer(void);
 };
 
 #endif /* __DISPLAY_SERVICE_H */
