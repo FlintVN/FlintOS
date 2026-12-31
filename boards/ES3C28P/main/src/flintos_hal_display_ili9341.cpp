@@ -292,7 +292,7 @@ void ILI9341::write(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint8_t *dat
                 trans.tx_buffer = data;
             else {
                 trans.tx_buffer = txBuf;
-                memcpy(txBuf, data, trans.length);
+                memcpy(txBuf, data, w << 1);
             }
             h--;
             trans.flags = h > 0 ? SPI_TRANS_CS_KEEP_ACTIVE : 0;

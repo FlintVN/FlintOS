@@ -18,20 +18,14 @@ public class Display {
     private static Display instance;
     private static int WIDTH;
     private static int HEIGHT;
-    private static flint.media.Display disp, disp1, disp2;
-    private static Graphics g, g1, g2;
+    private static Graphics g;
     private Displayable current;
 
     static {
-        WIDTH = flint.media.Display.getPrimaryWidth();
-        HEIGHT = flint.media.Display.getPrimaryHeight();
+        WIDTH = flint.media.Display.getWidth();
+        HEIGHT = flint.media.Display.getHeight();
         instance = new Display();
-        disp1 = new flint.media.Display(WIDTH, HEIGHT);
-        disp2 = new flint.media.Display(WIDTH, HEIGHT);
-        g1 = new Graphics(disp1.createGraphics());
-        g2 = new Graphics(disp2.createGraphics());
-        disp = disp1;
-        g = g1;
+        g = new Graphics(flint.media.Display.createGraphics());
         repaintEventProducer = new RepaintEventProducer(EventQueue.getEventQueue());
         displayEventListener = new DisplayEventListener(EventQueue.getEventQueue(), instance);
     }
@@ -91,13 +85,11 @@ public class Display {
     }
 
     public static void flush() {
-        disp.present();
-        swapDisplay();
+        flint.media.Display.present();
     }
 
-    public static void flush(int x, int y, int width, int height) {
-        disp.present(x, y, width, height);
-        swapDisplay();
+    public static void flush(int x, int y, int width, int height)  {
+        flint.media.Display.present(x, y, width, height);
     }
 
     int getDisplayWidth() {
@@ -131,22 +123,9 @@ public class Display {
     public void handleRepaintEvent(int x1, int y1, int x2, int y2, Canvas target) {
         if (target == null)
             return;
-        Graphics g = disp == disp1 ? g1 : g2;
         g.reset();
         target.paint(g);
-        disp.present(x1, y1, x2 - x1, y2 - y1);
-        swapDisplay();
-    }
-
-    private static void swapDisplay() {
-        if (disp != disp1) {
-            disp = disp1;
-            g = g1;
-        }
-        else {
-            disp = disp2;
-            g = g2;
-        }
+        flint.media.Display.present(x1, y1, x2 - x1, y2 - y1);
     }
 
     public void handleKeyEvent(int keyType, int keyCode) {

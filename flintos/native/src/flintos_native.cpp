@@ -13,24 +13,29 @@
 #include "flintos_native_midi_synth.h"
 #include "flintos_native_native_event.h"
 #include "flintos_native_audio_manager.h"
+#include "flintos_native_display_graphics.h"
 #include "flintos_native_midp_key_converter.h"
 #include "flintos_native_native_event_receiver.h"
+#include "flintos_native_display_graphics_factory.h"
 
 static constexpr NativeClass ESP_NATIVE_CLASS_LIST[] = {
-    NATIVE_CLASS("flint/net/wifi/WiFi",                   wifiMethods),
+    NATIVE_CLASS("flint/net/wifi/WiFi",                            wifiMethods),
 
-    NATIVE_CLASS("flint/media/Display",                   displayMethods),
-    NATIVE_CLASS("flint/media/AudioTrack",                audioTrackMethods),
-    NATIVE_CLASS("flint/media/AudioManager",              audioManagerMethods),
-    NATIVE_CLASS("flint/media/MidiSynth",                 midiSynthMethods),
-    NATIVE_CLASS("flint/media/Mp3Decoder",                mp3DecoderMethods),
+    NATIVE_CLASS("flint/media/Display",                            displayMethods),
+    NATIVE_CLASS("flint/media/AudioTrack",                         audioTrackMethods),
+    NATIVE_CLASS("flint/media/AudioManager",                       audioManagerMethods),
+    NATIVE_CLASS("flint/media/MidiSynth",                          midiSynthMethods),
+    NATIVE_CLASS("flint/media/Mp3Decoder",                         mp3DecoderMethods),
 
-    NATIVE_CLASS("flint/system/FlintOS",                  flintOsMethods),
-    NATIVE_CLASS("flint/system/Process",                  processMethods),
-    NATIVE_CLASS("flint/system/NativeEvent",              nativeEventMethods),
-    NATIVE_CLASS("flint/system/NativeEventReceiver",      nativeEventReceiverMethods),
+    NATIVE_CLASS("flint/system/FlintOS",                           flintOsMethods),
+    NATIVE_CLASS("flint/system/Process",                           processMethods),
+    NATIVE_CLASS("flint/system/NativeEvent",                       nativeEventMethods),
+    NATIVE_CLASS("flint/system/NativeEventReceiver",               nativeEventReceiverMethods),
 
-    NATIVE_CLASS("javax/microedition/lcdui/KeyConverter", midpKeyConverterMethods),
+    NATIVE_CLASS("flint/internal/drawing/DisplayGraphics",         displayGraphicsMethods),
+    NATIVE_CLASS("flint/internal/drawing/DisplayGraphics$Factory", displayGraphicsFactoryMethods),
+
+    NATIVE_CLASS("javax/microedition/lcdui/KeyConverter",          midpKeyConverterMethods),
 };
 
 void FlintAPI::System::reset(void) {

@@ -9,6 +9,7 @@
 
 #define DISPLAY_WIDTH               240
 #define DISPLAY_HEIGHT              320
+#define DISPLAY_BYTES_PER_PIXEL     sizeof(uint16_t)
 #define DISPLAY_FREQ                40
 
 #define AUDIO_FRAME_BUF_SIZE        1024

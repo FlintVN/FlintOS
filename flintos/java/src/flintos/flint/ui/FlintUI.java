@@ -16,6 +16,8 @@ import flint.system.EventTypes;
 import flint.system.NativeEvent;
 import flint.system.NativeEventReceiver;
 
+import flint.internal.drawing.DisplayGraphics;
+
 public abstract class FlintUI extends View {
     private static final String RES_PREFIX = "flint-app://";
     private static final int LONG_PRESS_TIMEOUT = 500;
@@ -25,8 +27,7 @@ public abstract class FlintUI extends View {
     private static Thread mThread = Thread.currentThread();
     private static FlintUI currentUI;
 
-    private static boolean doubleBuffer = true;
-    private static Display disp, disp1, disp2;
+    private static Graphics displayGraphics;
 
     private static boolean invLayout;
     private static int invX, invY, invW, invH;
@@ -54,8 +55,12 @@ public abstract class FlintUI extends View {
     private int keyboardShowStartTime;
     private VirtualKeyboard keyboard;
 
+    static {
+        Graphics.setGraphicsFactory(DisplayGraphics.getGraphicsFactory());
+    }
+
     protected FlintUI() {
-        this(Display.getPrimaryWidth(), Display.getPrimaryHeight());
+        this(Display.getWidth(), Display.getHeight());
     }
 
     protected FlintUI(int w, int h) {
@@ -324,7 +329,7 @@ public abstract class FlintUI extends View {
 
     public void show() {
         checkThread();
-        if (disp1 == null)
+        if (displayGraphics == null)
             throw new IllegalStateException("The message loop has not been initialized. FlintUI.run must be called before FlintUI.show");
         if (this == currentUI || this.previous != null)
             return;
@@ -389,8 +394,7 @@ public abstract class FlintUI extends View {
             invW = 0;
             invH = 0;
 
-            disp = (doubleBuffer && disp == disp1) ? disp2 : disp1;
-            Graphics g = disp.createGraphics();
+            Graphics g = displayGraphics;
             g.setClip(x, y, w, h);
             g.clear(background, x, y, w, h);
 
@@ -429,7 +433,7 @@ public abstract class FlintUI extends View {
             }
             else
                 onDraw(g);
-            disp.present(x, y, w, h);
+            Display.present(x, y, w, h);
         }
     }
 
@@ -483,10 +487,10 @@ public abstract class FlintUI extends View {
     public static void run(FlintUI ui) {
         if (ui == null)
             throw new NullPointerException("UI cannot be null");
-        if (disp1 != null)
+        if (displayGraphics != null)
             throw new IllegalStateException("Starting a second message loop is an invalid operation. Use FlintUI.show instead.");
         NativeEvent event = new NativeEvent();
-        initGraphics();
+        displayGraphics = Display.createGraphics();
         ui.show();
         while (true) {
             try {
@@ -510,20 +514,6 @@ public abstract class FlintUI extends View {
 
             }
         }
-    }
-
-    private static void initGraphics() {
-        int w = Display.getPrimaryWidth();
-        int h = Display.getPrimaryHeight();
-        disp1 = new Display(w, h);
-        if (doubleBuffer)
-            disp2 = new Display(w, h);
-    }
-
-    public static void doubleBuffer(boolean enabled) {
-        if (disp1 != null)
-            throw new IllegalStateException("Changes can only be made before it is shown");
-        doubleBuffer = enabled;
     }
 
     public static Image loadImage(String name) {
