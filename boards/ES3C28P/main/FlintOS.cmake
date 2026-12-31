@@ -37,6 +37,8 @@ set(FLINTOS_SRCS
     "../../../flintjvm/native/base/src/flint_native_array.cpp"
     "../../../flintjvm/native/base/src/flint_native_float.cpp"
     "../../../flintjvm/native/base/src/flint_native_double.cpp"
+    "../../../flintjvm/native/base/src/flint_native_integer.cpp"
+    "../../../flintjvm/native/base/src/flint_native_long.cpp"
     "../../../flintjvm/native/base/src/flint_native_object.cpp"
     "../../../flintjvm/native/base/src/flint_native_string.cpp"
     "../../../flintjvm/native/base/src/flint_native_system.cpp"

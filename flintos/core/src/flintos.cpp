@@ -205,7 +205,7 @@ exit:
 }
 
 static JStringArray *cloneArgs(FExec *ctx, FProcess *process, JStringArray *args) {
-    JClass *strCls = process->findClass(ctx, "java/lang/String");
+    JClass *strCls = process->getClassOfString(ctx);
     if (strCls == NULL) return NULL;
 
     JClass *byteArrCls = process->findClass(ctx, "[B");
