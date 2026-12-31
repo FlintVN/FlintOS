@@ -14,6 +14,7 @@
 #include "flintos_native_native_event.h"
 #include "flintos_native_audio_manager.h"
 #include "flintos_native_display_graphics.h"
+#include "flintos_native_midp_graphics.h"
 #include "flintos_native_midp_key_converter.h"
 #include "flintos_native_native_event_receiver.h"
 #include "flintos_native_display_graphics_factory.h"
@@ -35,6 +36,7 @@ static constexpr NativeClass ESP_NATIVE_CLASS_LIST[] = {
     NATIVE_CLASS("flint/internal/drawing/DisplayGraphics",         displayGraphicsMethods),
     NATIVE_CLASS("flint/internal/drawing/DisplayGraphics$Factory", displayGraphicsFactoryMethods),
 
+    NATIVE_CLASS("javax/microedition/lcdui/Graphics",              midpGraphicsMethods),
     NATIVE_CLASS("javax/microedition/lcdui/KeyConverter",          midpKeyConverterMethods),
 };
 
