@@ -25,7 +25,7 @@ public class Display {
         WIDTH = flint.media.Display.getWidth();
         HEIGHT = flint.media.Display.getHeight();
         instance = new Display();
-        g = new Graphics(flint.media.Display.createGraphics());
+        g = new Graphics(WIDTH, HEIGHT);
         repaintEventProducer = new RepaintEventProducer(EventQueue.getEventQueue());
         displayEventListener = new DisplayEventListener(EventQueue.getEventQueue(), instance);
     }

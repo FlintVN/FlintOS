@@ -1,8 +1,5 @@
 package javax.microedition.lcdui;
 
-import flint.drawing.Color;
-import flint.drawing.ClipMode;
-
 public class Graphics {
     public static final int HCENTER = 1;
     public static final int VCENTER = 2;
@@ -15,21 +12,48 @@ public class Graphics {
     public static final int SOLID = 0;
     public static final int DOTTED = 1;
 
-    private final flint.drawing.Graphics fg;
+    private int x;
+    private int y;
+    private final int width;
+    private final int height;
+    private int clipX;
+    private int clipY;
+    private int clipWidth;
+    private int clipHeight;
+    private final flint.drawing.Image target;
 
     private int color = 0xFF000000;
     private Font font = Font.getDefaultFont();
     private int stroke = SOLID;
 
-    Graphics(flint.drawing.Graphics fg) {
-        this.fg = fg;
+    Graphics(int width, int height) {
+        this.width = width;
+        this.height = height;
+        this.clipWidth = width;
+        this.clipHeight = height;
+        this.target = null;
+    }
+
+    Graphics(flint.drawing.Image target) {
+        if (!target.isMutable())
+            throw new IllegalStateException("immutable image");
+        this.width = target.getWidth();
+        this.height = target.getHeight();
+        this.clipWidth = this.width;
+        this.clipHeight = this.height;
+        this.target = target;
     }
 
     void reset() {
-        fg.setTransform(0, 0);
-        fg.resetClip();
-        setColor(0);
+        x = 0;
+        y = 0;
+        clipX = 0;
+        clipY = 0;
+        clipWidth = width;
+        clipHeight = height;
+        color = 0xFF000000;
         font = Font.getDefaultFont();
+        stroke = SOLID;
     }
 
     public void setColor(int rgb) {
@@ -39,7 +63,7 @@ public class Graphics {
     public void setColor(int r, int g, int b) {
         if (((r | g | b) & ~0xFF) != 0)
             throw new IllegalArgumentException();
-        color = Color.fromRgb(r, g, b);
+        color = 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     public int getColor() {
@@ -84,135 +108,65 @@ public class Graphics {
     }
 
     public void translate(int x, int y) {
-        fg.translate(x, y);
+        this.x += x;
+        this.y += y;
     }
 
     public int getTranslateX() {
-        return fg.getX();
-    }
-
-    public int getTranslateY() {
-        return fg.getY();
-    }
-
-    public void setClip(int x, int y, int w, int h) {
-        fg.setClip(x + fg.getX(), y + fg.getY(), w, h);
-    }
-
-    public void clipRect(int x, int y, int w, int h) {
-        fg.setClip(x, y, w, h, ClipMode.INTERSECT);
-    }
-
-    public int getClipX() {
-        return fg.getClipX() - fg.getX();
-    }
-
-    public int getClipY() {
-        return fg.getClipY() - fg.getY();
-    }
-
-    public int getClipWidth() {
-        return fg.getClipWidth();
-    }
-
-    public int getClipHeight() {
-        return fg.getClipHeight();
-    }
-
-    public void fillRect(int x, int y, int w, int h) {
-        fg.fillRect(color, x, y, w, h);
-    }
-
-    public void drawRect(int x, int y, int w, int h) {
-        fg.drawRect(color, x, y, w, h);
-    }
-
-    public void drawLine(int x1, int y1, int x2, int y2) {
-        fg.drawLine(color, x1, y1, x2, y2);
-    }
-
-    public void fillRoundRect(int x, int y, int w, int h, int aw, int ah) {
-        aw >>= 1;
-        fg.fillRoundRect(color, x, y, w, h, aw, aw, aw, aw);
-    }
-
-    public void drawRoundRect(int x, int y, int w, int h, int aw, int ah) {
-        aw >>= 1;
-        fg.drawRoundRect(color, x, y, w, h, aw, aw, aw, aw);
-    }
-
-    public void fillArc(int x, int y, int w, int h, int sa, int aa) {
-        fg.fillEllipse(color, x, y, w, h);
-    }
-
-    public void drawArc(int x, int y, int w, int h, int sa, int aa) {
-        fg.drawEllipse(color, x, y, w, h);
-    }
-
-
-    public void fillTriangle(int x1, int y1, int x2, int y2, int x3, int y3) {
-        // TODO
-        fg.drawLine(color, x1, y1, x2, y2);
-        fg.drawLine(color, x2, y2, x3, y3);
-        fg.drawLine(color, x3, y3, x1, y1);
-    }
-
-    public void drawString(String s, int x, int y, int anchor) {
-        /* glyphs deferred (Font has metrics only) */
-    }
-
-    public void drawSubstring(String s, int off, int len, int x, int y, int anchor) {
-
-    }
-
-    public void drawChar(char c, int x, int y, int anchor) {
-
-    }
-
-    public void drawChars(char[] data, int off, int len, int x, int y, int anchor) {
-
-    }
-
-    public void drawImage(Image img, int x, int y, int anchor) {
-        if (img == null)
-            return;
-        if ((anchor & (RIGHT | HCENTER)) != 0)
-            x = anchorX(x, img.getWidth(), anchor);
-        if ((anchor & (BOTTOM | VCENTER)) != 0)
-            y = anchorY(y, img.getHeight(), anchor);
-        fg.drawImage(img.img, x, y);
-    }
-
-    public void drawRegion(Image src, int sx, int sy, int sw, int sh, int transform, int dx, int dy, int anchor) {
-        if (src == null)
-            throw new NullPointerException();
-        if ((anchor & (RIGHT | HCENTER | BOTTOM | VCENTER)) != 0) {
-            boolean swap = (transform & 4) != 0;
-            if ((anchor & (RIGHT | HCENTER)) != 0)
-                dx = anchorX(dx, swap ? sh : sw, anchor);
-            if ((anchor & (BOTTOM | VCENTER)) != 0)
-                dy = anchorY(dy, swap ? sw : sh, anchor);
-        }
-        fg.drawRegion(src.img, sx, sy, sw, sh, transform, dx, dy);
-    }
-
-    public void drawRGB(int[] rgbData, int offset, int scanlength, int x, int y, int width, int height, boolean processAlpha) {
-        fg.drawRgb(rgbData, offset, scanlength, x, y, width, height, processAlpha);
-    }
-
-    private int anchorX(int x, int w, int anchor) {
-        if ((anchor & RIGHT) != 0)
-            return x - w;
-        if ((anchor & HCENTER) != 0)
-            return x - w / 2;
         return x;
     }
 
-    private int anchorY(int y, int h, int anchor) {
-        if ((anchor & BOTTOM) != 0)
-            return y - h;
-        if ((anchor & VCENTER) != 0)
-            return y - h / 2;
+    public int getTranslateY() {
         return y;
     }
+
+    public native void setClip(int x, int y, int w, int h);
+
+    public native void clipRect(int x, int y, int w, int h);
+
+    public int getClipX() {
+        return clipX - x;
+    }
+
+    public int getClipY() {
+        return clipY - y;
+    }
+
+    public int getClipWidth() {
+        return clipWidth;
+    }
+
+    public int getClipHeight() {
+        return clipHeight;
+    }
+
+    public native void fillRect(int x, int y, int w, int h);
+
+    public native void drawRect(int x, int y, int w, int h);
+
+    public native void drawLine(int x1, int y1, int x2, int y2);
+
+    public native void fillRoundRect(int x, int y, int w, int h, int aw, int ah);
+
+    public native void drawRoundRect(int x, int y, int w, int h, int aw, int ah);
+
+    public native void fillArc(int x, int y, int w, int h, int sa, int aa);
+
+    public native void drawArc(int x, int y, int w, int h, int sa, int aa);
+
+    public native void fillTriangle(int x1, int y1, int x2, int y2, int x3, int y3);
+
+    public native void drawString(String s, int x, int y, int anchor);
+
+    public native void drawSubstring(String s, int off, int len, int x, int y, int anchor);
+
+    public native void drawChar(char c, int x, int y, int anchor);
+
+    public native void drawChars(char[] data, int off, int len, int x, int y, int anchor);
+
+    public native void drawImage(Image img, int x, int y, int anchor);
+
+    public native void drawRegion(Image src, int sx, int sy, int sw, int sh, int transform, int dx, int dy, int anchor);
+
+    public native void drawRGB(int[] rgbData, int offset, int scanlength, int x, int y, int width, int height, boolean processAlpha);
 }
